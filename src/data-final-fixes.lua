@@ -1,3 +1,9 @@
+-- GUI styles and sprites load late on purpose. Factorio tracks the history of all
+-- prototypes after each mod file, so large tables added in data.lua slow every later file.
+require("core.defines")
+require("prototypes.style")
+require("prototypes.sprites")
+
 local EntityType = require "model.EntityType"
 -- Store silo animation fields that the runtime API does not expose.
 -- This mod-data prototype contains planner metadata only.

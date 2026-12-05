@@ -33,6 +33,14 @@ return function(player, find)
             assert(not Player.getLastError(), action)
             assert(read(row) == change[2], action .. " after '" .. change[1] .. "' got " .. tostring(read(row)))
         end
+        if action == "recipe-update-production" then
+            input = field()
+            input.text = "invalid"
+            local previous = row.production
+            local ok, err = pcall(editor.onEvent, editor, {action=action, element=input, player_index=player.index,
+                item1=model.id, item2=block.id, item3=row.id})
+            assert(not ok and type(err) == "table" and err.code == 1 and row.production == previous, "invalid percentage formula")
+        end
         editor:close()
     end
 

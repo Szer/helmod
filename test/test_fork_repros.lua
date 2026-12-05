@@ -3,6 +3,7 @@ local recycling = require "test_recycling_balance"
 local ConstraintView = require "gui.controls.ConstraintView"
 local sheetJobs = require "test_sheet_jobs"
 local checkConsumerControls = require "test_consumer_controls"
+local checkRecipeFields = require "test_recipe_fields"
 local checkToolbarPermissions = require "test_toolbar_permissions"
 local Blueprint = require "core.Blueprint"
 local BlockHeader = require "gui.controls.BlockHeader"
@@ -555,7 +556,9 @@ return function(case)
         assert(storage.models, "original sheets must migrate")
         local _, model = next(storage.models)
         assert(model and model.block_root, "expected a saved sheet")
-        if case == "consumer-controls" then
+        if case == "recipe-fields" then
+            checkRecipeFields(player, find)
+        elseif case == "consumer-controls" then
             checkConsumerControls(player)
         elseif case == "zero-row-flows" then
             checkZeroFlows(player)

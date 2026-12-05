@@ -12,6 +12,47 @@ local function checkSheet(sheet)
     assert(row.factory.count == 2, "two chemical plants for four plates per second")
 end
 
+---@param model ModelData
+local function checkSheetTools(model)
+    local source, rootTarget, otherCategory, nestedTarget
+    for _, row in pairs(model.block_root.children) do
+        if Model.isBlock(row) then
+            nestedTarget = Model.firstChild(row.children)
+        elseif row.name == "copper-plate" then
+            otherCategory = row
+        elseif row.factory.modules[1] then
+            source = row
+        else
+            rootTarget = row
+        end
+    end
+    assert(source and rootTarget and nestedTarget and otherCategory, "module test sheet structure")
+    User.setParameter("default_beacon_mode", "category")
+    ModelBuilder.setFactoryModuleLine(model, source)
+    ModelBuilder.setBeaconModuleLine(model, source)
+    for _, target in ipairs({nestedTarget, rootTarget}) do
+        local module = target.factory.modules[1]
+        assert(module and module.name == "speed-module" and module.amount == 2 and module.quality == "uncommon",
+            "sheet-wide factory modules must reach " .. target.id)
+        local beacon = target.beacons[1]
+        local effect = beacon.modules[1]
+        assert(effect and effect.name == "efficiency-module" and effect.quality == "uncommon" and effect.amount == 1,
+            "sheet-wide beacon modules must reach " .. target.id)
+        assert(beacon.combo == 1, "copying modules preserves the target beacon layout")
+    end
+
+    ModelBuilder.setBeaconLine(model, source)
+    for _, target in ipairs({rootTarget, nestedTarget}) do
+        local beacon = target.beacons[1]
+        assert(beacon.quality == "rare" and beacon.combo == 4 and beacon.per_factory == 0.5 and beacon.per_factory_constant == 1,
+            "sheet-wide beacon layout must reach " .. target.id)
+        assert(beacon.modules[1].name == "efficiency-module")
+    end
+    assert(next(otherCategory.factory.modules) == nil and next(otherCategory.beacons[1].modules) == nil,
+        "sheet tools respect the recipe category")
+    ModelCompute.updateNow(model)
+end
+
 script.on_nth_tick(1, function()
     Player.set{name="Test", index=1, force=game.forces.player, mod_settings=settings.global, admin=true}
     checkSheet(storage.models[storage.compat_sheet])
@@ -40,6 +81,12 @@ script.on_nth_tick(1, function()
     local _, gear = next(root.children)
     assert(gear.factory.name == "assembling-machine-1" and gear.factory.count == 2, "standalone sheet machines")
     assert(root.products["iron-gear-wheel"].amount == 2 and root.ingredients["iron-plate"].amount == 4)
+    checkSheetTools(storage.models[storage.compat_modules_sheet])
+    local modules = assert(Converter.read(storage.compat_modules_export))
+    local importedModules = Model.newModel()
+    importedModules.time = modules.time
+    ModelBuilder.copyModel(importedModules, modules)
+    checkSheetTools(importedModules)
     log("PLAN COMPATIBILITY PASSED")
     script.on_nth_tick(1, nil)
 end)

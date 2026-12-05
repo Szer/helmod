@@ -7,7 +7,6 @@ local BlockToolbar = require "gui.controls.BlockToolbar"
 local BlockHeader = require "gui.controls.BlockHeader"
 local ProductionBlockMode = require "model.ProductionBlockMode"
 local BlockMode = require "gui.controls.BlockMode"
-local TreeAction = require "gui.controls.TreeAction"
 local DisplayMode = require "gui.controls.DisplayMode"
 local BlockRemoval = require "gui.controls.BlockRemoval"
 local ChildRemoval = require "gui.controls.ChildRemoval"
@@ -401,6 +400,8 @@ end
 ---@param model ModelData
 ---@param block BlockData
 function ProductionPanel:updateSubMenuLeftPanel(model, block)
+	---@type ProductionBlockButton
+	local blockButton = GuiButton
 	if model == nil or block == nil then return end
 	---action panel
 	local left_panel, right_panel = self:getSubMenuPanel()
@@ -425,18 +426,12 @@ function ProductionPanel:updateSubMenuLeftPanel(model, block)
 	local group_delete = GuiElement.add(left_panel, GuiFlowH("group_delete"))
 	local block_remove_confirm = User.getParameter("block_remove_confirm")
 	if block.id == block_remove_confirm then
-		local confirm = GuiButton(self.classname, BlockRemoval.buttonArgs{
-		    action="block-remove-confirmed", model_id=model.id, block_id=block_id
-		})
+		local confirm = blockButton(self.classname, "block-remove-confirmed", model.id, block_id)
 		GuiElement.add(group_delete, confirm:sprite("menu", defines.sprites.checkmark.black, defines.sprites.checkmark.black):style("helmod_button_menu_sm_actived_green"):tooltip({ "tooltip.remove-block-confirm" }))
-        local cancel = GuiButton(self.classname, BlockRemoval.buttonArgs{
-            action="block-remove-canceled", model_id=model.id, block_id=block_id
-        })
+        local cancel = blockButton(self.classname, "block-remove-canceled", model.id, block_id)
         GuiElement.add(group_delete, cancel:sprite("menu", defines.sprites.close.black, defines.sprites.close.black):style("helmod_button_menu_sm_actived_red"):tooltip({ "tooltip.remove-block-cancel" }))
 	else
-		local remove = GuiButton(self.classname, BlockRemoval.buttonArgs{
-		    action="block-remove", model_id=model.id, block_id=block_id
-		})
+		local remove = blockButton(self.classname, "block-remove", model.id, block_id)
 		local delete_button = GuiElement.add(group_delete, remove:sprite("menu", defines.sprites.close.black, defines.sprites.close.black):style("helmod_button_menu_actived_red"):tooltip({"helmod_result-panel.remove-button-production-block" }))
 		if not (User.isDeleter(model)) then
 			delete_button.enabled = false
@@ -466,7 +461,7 @@ function ProductionPanel:updateSubMenuLeftPanel(model, block)
 	if block ~= nil then
 		---unlinked button
 		local unlinked = Model.isUnlinkedBlock(block)
-		local toggle = GuiButton(self.classname, TreeAction.linkButtonArgs{action=TreeAction.name.toggleLink, model_id=model.id, block_id=block.id})
+		local toggle = blockButton(self.classname, "block-unlink", model.id, block.id)
 		if unlinked or block.index == 0 then
 			GuiElement.add(group_tool, toggle:sprite("menu", defines.sprites.unplugged.black, defines.sprites.unplugged.black):style("helmod_button_menu"):tooltip({ "tooltip.unlink-element" }))
 		else
@@ -1405,16 +1400,60 @@ function ProductionPanel:addTableRowCommon(gui_table, element)
 	end
 end
 
----@param cell LuaGuiElement
----@param classname string
----@param edit MoveTreeRow
-local function addTreeArrow(cell, classname, edit)
-	local sprite, tooltip = defines.sprites.arrow_right.black, "tooltip.up-element-in-tree"
-	if TreeAction.toParent(edit.action) then
-		sprite, tooltip = defines.sprites.arrow_left.black, "tooltip.down-element-in-tree"
+---@param gui_table LuaGuiElement
+---@param model ModelData
+---@param parent BlockData
+---@param row RecipeData|BlockData
+---@param supportsQuality? boolean
+function ProductionPanel:addRowActions(gui_table, model, parent, row, supportsQuality)
+	---@type ProductionRowButton
+	local rowButton = GuiButton
+	local cell_action = GuiElement.add(gui_table, GuiTable("action", row.id):column(3))
+	local moveOut, moveIn = "tree-recipe-down", "tree-recipe-up"
+	local isBlock = Model.isBlock(row)
+	if isBlock then
+		if row.id == User.getParameter("block_child_remove_confirm") then
+			GuiElement.add(cell_action, rowButton(self.classname, "block-child-remove-confirmed", model.id, parent.id, row.id)
+				:sprite("menu", defines.sprites.checkmark.black, defines.sprites.checkmark.black):style("helmod_button_menu_sm_actived_green"):tooltip({"tooltip.remove-element-confirm"}))
+			GuiElement.add(cell_action, rowButton(self.classname, "block-child-remove-canceled", model.id, parent.id, row.id)
+				:sprite("menu", defines.sprites.close.black, defines.sprites.close.black):style("helmod_button_menu_sm_actived_red"):tooltip({"tooltip.remove-element-cancel"}))
+			return
+		end
+		moveOut, moveIn = "tree-block-down", "tree-block-up"
 	end
-	local button = GuiButton(classname, TreeAction.moveButtonArgs(edit))
-	GuiElement.add(cell, button:sprite("menu", sprite, sprite):style("helmod_button_menu_sm"):tooltip({tooltip, User.getModSetting("row_move_step")}))
+	local moveUp, moveDown = "block-child-up", "block-child-down"
+	if parent.by_product == false then moveUp, moveDown = moveDown, moveUp end
+	local step = User.getModSetting("row_move_step")
+	GuiElement.add(cell_action, rowButton(self.classname, moveOut, model.id, parent.id, row.id)
+		:sprite("menu", defines.sprites.arrow_left.black, defines.sprites.arrow_left.black):style("helmod_button_menu_sm"):tooltip({"tooltip.down-element-in-tree", step}))
+	GuiElement.add(cell_action, rowButton(self.classname, moveUp, model.id, parent.id, row.id)
+		:sprite("menu", defines.sprites.arrow_top.black, defines.sprites.arrow_top.black):style("helmod_button_menu_sm"):tooltip({"tooltip.up-element", step}))
+	GuiElement.add(cell_action, rowButton(self.classname, "block-child-remove", model.id, parent.id, row.id)
+		:sprite("menu", defines.sprites.close.black, defines.sprites.close.black):style("helmod_button_menu_sm_red"):tooltip({"tooltip.remove-element"}))
+	GuiElement.add(cell_action, rowButton(self.classname, moveIn, model.id, parent.id, row.id)
+		:sprite("menu", defines.sprites.arrow_right.black, defines.sprites.arrow_right.black):style("helmod_button_menu_sm"):tooltip({"tooltip.up-element-in-tree", step}))
+	GuiElement.add(cell_action, rowButton(self.classname, moveDown, model.id, parent.id, row.id)
+		:sprite("menu", defines.sprites.arrow_bottom.black, defines.sprites.arrow_bottom.black):style("helmod_button_menu_sm"):tooltip({"tooltip.down-element", step}))
+
+	if not isBlock then
+		local tooltip_copy = {"", {"tooltip.copy-element"}}
+		if Player.hasFeatureQuality() and supportsQuality then
+			table.insert(tooltip_copy, "\n")
+			table.insert(tooltip_copy, {"tooltip.copy-element-quality-up"})
+			table.insert(tooltip_copy, "\n")
+			table.insert(tooltip_copy, {"tooltip.copy-element-quality-down"})
+		end
+		GuiElement.add(cell_action, rowButton(self.classname, "recipe-copy", model.id, parent.id, row.id):sprite("menu", defines.sprites.copy.black, defines.sprites.copy.black):style("helmod_button_menu_sm"):tooltip(tooltip_copy))
+	else
+		---@type ProductionBlockButton
+		local blockButton = GuiButton
+		local toggle = blockButton(self.classname, "block-unlink", model.id, row.id)
+		if Model.isUnlinkedBlock(row) then
+			GuiElement.add(cell_action, toggle:sprite("menu", defines.sprites.unplugged.black, defines.sprites.unplugged.black):style("helmod_button_menu_sm"):tooltip({"tooltip.unlink-element"}))
+		else
+			GuiElement.add(cell_action, toggle:sprite("menu", defines.sprites.plugged.white, defines.sprites.plugged.black):style("helmod_button_menu_sm_selected"):tooltip({"tooltip.unlink-element"}))
+		end
+	end
 end
 
 -------------------------------------------------------------------------------
@@ -1427,39 +1466,7 @@ end
 function ProductionPanel:addTableRowRecipe(gui_table, model, block, recipe)
 	local activeConstraints = ConstraintView.active(block, recipe)
 	local recipe_prototype = RecipePrototype(recipe)
-
-	---col action
-	local cell_action = GuiElement.add(gui_table, GuiTable("action", recipe.id):column(3))
-	---by ingredient
-	local uri_button_top = "block-child-up"
-	local uri_button_bottom = "block-child-down"
-	---by product
-	if block.by_product == false then
-		uri_button_top = "block-child-down"
-		uri_button_bottom = "block-child-up"
-	end
-	local uri_button_copy = "recipe-copy"
-	addTreeArrow(cell_action, self.classname, {
-	    action=TreeAction.name.recipeToParent, model_id=model.id, block_id=block.id, child_id=recipe.id
-	})
-	GuiElement.add(cell_action, GuiButton(self.classname, uri_button_top, model.id, block.id, recipe.id):sprite("menu", defines.sprites.arrow_top.black, defines.sprites.arrow_top.black):style("helmod_button_menu_sm"):tooltip({"tooltip.up-element", User.getModSetting("row_move_step") }))
-	local remove = GuiButton(self.classname, ChildRemoval.buttonArgs{
-	    action="block-child-remove", model_id=model.id, block_id=block.id, child_id=recipe.id
-	})
-	GuiElement.add(cell_action, remove:sprite("menu", defines.sprites.close.black, defines.sprites.close.black):style("helmod_button_menu_sm_red"):tooltip({"tooltip.remove-element" }))
-
-	addTreeArrow(cell_action, self.classname, {
-	    action=TreeAction.name.recipeToChild, model_id=model.id, block_id=block.id, child_id=recipe.id
-	})
-	GuiElement.add(cell_action, GuiButton(self.classname, uri_button_bottom, model.id, block.id, recipe.id):sprite("menu", defines.sprites.arrow_bottom.black, defines.sprites.arrow_bottom.black):style("helmod_button_menu_sm"):tooltip({ "tooltip.down-element", User.getModSetting("row_move_step") }))
-	local tooltip_copy = {"", {"tooltip.copy-element"}}
-	if Player.hasFeatureQuality() and recipe_prototype.is_support_quality then
-		table.insert(tooltip_copy, "\n")
-		table.insert(tooltip_copy, {"tooltip.copy-element-quality-up"})
-		table.insert(tooltip_copy, "\n")
-		table.insert(tooltip_copy, {"tooltip.copy-element-quality-down"})
-	end
-	GuiElement.add(cell_action, GuiButton(self.classname, uri_button_copy, model.id, block.id, recipe.id):sprite("menu", defines.sprites.copy.black, defines.sprites.copy.black):style("helmod_button_menu_sm"):tooltip(tooltip_copy))
+	self:addRowActions(gui_table, model, block, recipe, recipe_prototype.is_support_quality)
 
 	local recipe_color = User.getThumbnailColor(defines.thumbnail_color.names.recipe_default)
 	---common cols
@@ -1681,52 +1688,10 @@ end
 function ProductionPanel:addTableRowBlock(gui_table, model, parent, block)
 	local activeConstraints = ConstraintView.active(parent, block)
 	local by_limit = false -- parent.by_limit
-	local unlinked = Model.isUnlinkedBlock(block)
 	local block_by_product = not (block ~= nil and block.by_product == false)
-	---col action
-	local cell_action = GuiElement.add(gui_table, GuiTable("action", block.id):column(3))
-    local block_child_remove_confirm = User.getParameter("block_child_remove_confirm")
-    
-    if block.id == block_child_remove_confirm then
-        local confirm = GuiButton(self.classname, ChildRemoval.buttonArgs{
-            action="block-child-remove-confirmed", model_id=model.id, block_id=parent.id, child_id=block.id
-        })
-        GuiElement.add(cell_action, confirm:sprite("menu", defines.sprites.checkmark.black, defines.sprites.checkmark.black):style("helmod_button_menu_sm_actived_green"):tooltip({ "tooltip.remove-element-confirm" }))
-        local cancel = GuiButton(self.classname, ChildRemoval.buttonArgs{
-            action="block-child-remove-canceled", model_id=model.id, block_id=parent.id, child_id=block.id
-        })
-        GuiElement.add(cell_action, cancel:sprite("menu", defines.sprites.close.black, defines.sprites.close.black):style("helmod_button_menu_sm_actived_red"):tooltip({ "tooltip.remove-element-cancel" }))
-    else
-        ---by ingredient
-        local uri_button_top = "block-child-up"
-        local uri_button_bottom = "block-child-down"
-        ---by product
-        if parent.by_product == false then
-            uri_button_top = "block-child-down"
-            uri_button_bottom = "block-child-up"
-        end
-        addTreeArrow(cell_action, self.classname, {
-            action=TreeAction.name.blockToParent, model_id=model.id, block_id=parent.id, child_id=block.id
-        })
-        GuiElement.add(cell_action, GuiButton(self.classname, uri_button_top, model.id, parent.id, block.id):sprite("menu", defines.sprites.arrow_top.black, defines.sprites.arrow_top.black):style("helmod_button_menu_sm"):tooltip({"tooltip.up-element", User.getModSetting("row_move_step") }))
-        local remove = GuiButton(self.classname, ChildRemoval.buttonArgs{
-            action="block-child-remove", model_id=model.id, block_id=parent.id, child_id=block.id
-        })
-        GuiElement.add(cell_action, remove:sprite("menu", defines.sprites.close.black, defines.sprites.close.black):style("helmod_button_menu_sm_red"):tooltip({ "tooltip.remove-element" }))
+	self:addRowActions(gui_table, model, parent, block)
 
-        addTreeArrow(cell_action, self.classname, {
-            action=TreeAction.name.blockToChild, model_id=model.id, block_id=parent.id, child_id=block.id
-
-        })
-        GuiElement.add(cell_action, GuiButton(self.classname, uri_button_bottom, model.id, parent.id, block.id):sprite("menu", defines.sprites.arrow_bottom.black, defines.sprites.arrow_bottom.black):style("helmod_button_menu_sm"):tooltip({ "tooltip.down-element", User.getModSetting("row_move_step") }))
-        local toggle = GuiButton(self.classname, TreeAction.linkButtonArgs{action=TreeAction.name.toggleLink, model_id=model.id, block_id=block.id})
-        if unlinked then
-            GuiElement.add(cell_action, toggle:sprite("menu", defines.sprites.unplugged.black, defines.sprites.unplugged.black):style("helmod_button_menu_sm"):tooltip({"tooltip.unlink-element" }))
-        else
-            GuiElement.add(cell_action, toggle:sprite("menu", defines.sprites.plugged.white, defines.sprites.plugged.black):style("helmod_button_menu_sm_selected"):tooltip({ "tooltip.unlink-element" }))
-        end
-    end
-    ---common cols
+	---common cols
 	self:addTableRowCommon(gui_table, block)
 
 	---col recipe
@@ -2463,15 +2428,20 @@ function ProductionPanel:onEventAccessWrite(event, model, block)
 		end
 	end
 
-	local treeEdit = TreeAction.decode(event)
-	if treeEdit ~= nil then
-		if treeEdit.action == TreeAction.name.toggleLink then
-			ModelBuilder.blockUnlink(model.blocks[treeEdit.block_id])
-		elseif TreeAction.toParent(treeEdit.action) then
-			ModelBuilder.updateTreeChildDown(model, block, block.children[treeEdit.child_id], event.control)
-		else
-			ModelBuilder.updateTreeChildUp(model, block, block.children[treeEdit.child_id], event.control)
-		end
+	if event.action == "block-unlink" and event.item1 and event.item2 then
+		ModelBuilder.blockUnlink(model.blocks[event.item2])
+		ModelCompute.update(model)
+		Controller:send(defines.mod.events.on_gui_update, event)
+	end
+
+	local moveChild
+	if event.action == "tree-recipe-down" or event.action == "tree-block-down" then
+		moveChild = ModelBuilder.updateTreeChildDown
+	elseif event.action == "tree-recipe-up" or event.action == "tree-block-up" then
+		moveChild = ModelBuilder.updateTreeChildUp
+	end
+	if moveChild and event.item1 and event.item2 and event.item3 then
+		moveChild(model, block, block.children[event.item3], event.control)
 		ModelCompute.update(model)
 		Controller:send(defines.mod.events.on_gui_update, event)
 	end
@@ -2502,23 +2472,16 @@ function ProductionPanel:onEventAccessWrite(event, model, block)
 		Controller:send("on_gui_update", event)
 	end
 
-	if event.action == "block-child-up" then
+	if event.action == "block-child-up" or event.action == "block-child-down" then
 		local step = 1
 		if event.shift then step = User.getModSetting("row_move_step") end
 		if event.control then step = 1000 end
 		local child = block.children[event.item3]
-		ModelBuilder.blockChildUp(block, child, step)
-		ModelCompute.update(model)
-		User.setParameter("scroll_element", child.id)
-		Controller:send("on_gui_update", event)
-	end
-
-	if event.action == "block-child-down" then
-		local step = 1
-		if event.shift then step = User.getModSetting("row_move_step") end
-		if event.control then step = 1000 end
-		local child = block.children[event.item3]
-		ModelBuilder.blockChildDown(block, child, step)
+		if event.action == "block-child-up" then
+			ModelBuilder.blockChildUp(block, child, step)
+		else
+			ModelBuilder.blockChildDown(block, child, step)
+		end
 		ModelCompute.update(model)
 		User.setParameter("scroll_element", child.id)
 		Controller:send("on_gui_update", event)

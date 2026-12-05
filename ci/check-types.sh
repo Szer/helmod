@@ -137,17 +137,21 @@ reject_panel_edit() {
     exit 1
   }
 }
-reject_panel_edit 's/action="block-child-remove",/action="block-child-remvoe",/' assign-type-mismatch block-child-remvoe
-reject_panel_edit 's/, child_id=recipe.id//' missing-fields child_id
-reject_panel_edit 's/removal.action == "block-child-remove" then/removal.action == "block-child-remvoe" then/' assign-type-mismatch ConfirmChildRemoval
-reject_panel_edit 's/action="block-remove",/action="block-remvoe",/' assign-type-mismatch block-remvoe
-reject_panel_edit 's/, block_id=block_id$//' missing-fields block_id
-reject_panel_edit 's/model_id=model.id, block_id=block_id/block_id=block_id/' missing-fields model_id
-reject_panel_edit 's/removal.action == "block-remove-canceled" then/removal.action == "block-remvoe-canceled" then/' assign-type-mismatch ConfirmBlockRemoval
+fixture=test/types/production-row-actions.lua
+cp "$fixture" "$panel/"
+status=0
+"${LUA_LANGUAGE_SERVER:-lua-language-server}" --check="$panel" --checklevel=Error \
+  --logpath="$tmp/log" --configpath="$PWD/ci/production-panel.luarc.json" \
+  --check_format=json --check_out_path="$tmp/row-diagnostics.json" || status=$?
+[[ $status == 1 ]] || { echo "Expected the invalid row actions to fail type checking (status $status)." >&2; exit 1; }
+jq -r 'to_entries[] | (.key | split("/") | last) as $file | .value[]
+  | [$file, (.range.start.line + 1), .code] | @tsv' "$tmp/row-diagnostics.json" | sort > "$tmp/row-actual"
+awk '/-- expect / {print "production-row-actions.lua\t" NR "\t" $NF}' "$fixture" | sort > "$tmp/row-expected"
+diff -u "$tmp/row-expected" "$tmp/row-actual"
+rm "$panel/production-row-actions.lua"
 reject_panel_edit 's/model_id=model.id, block_id=displayed.id/model_id=model.id/' missing-fields block_id
 reject_panel_edit 's/addRowScroll(gui_table, ConstraintView.side.products, recipe.id)/addRowScroll(gui_table, "produtcs", recipe.id)/' param-type-mismatch produtcs
 reject_panel_edit 's/skip_hidden_products, display_hidden_products_mode, display_hidden_products, max_count)/skip_hidden_products, "relativ", display_hidden_products, max_count)/' param-type-mismatch relativ
-reject_panel_edit 's/action=TreeAction.name.blockToChild, model_id=model.id, block_id=parent.id, child_id=block.id/action=TreeAction.name.blockToChild, model_id=model.id, block_id=parent.id/' missing-fields child_id
 reject_panel_edit 's/action=BlockMode.action.icon, model_id=model.id/action="row-bock-mode", model_id=model.id/' assign-type-mismatch row-bock-mode
 reject_panel_edit 's/action=BlockMode.action.icon, model_id=model.id, block_id=block.id/action=BlockMode.action.icon, model_id=model.id/' missing-fields block_id
 reject_panel_edit 's/click.action == "block-consumer" then/click.action == "block-by-product" then/' assign-type-mismatch ToggleInput

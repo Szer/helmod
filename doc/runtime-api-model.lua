@@ -11,6 +11,10 @@
 ---@field control boolean
 ---@field shift boolean
 
+---@alias ProductionRowAction "block-child-remove"|"block-child-remove-confirmed"|"block-child-remove-canceled"|"tree-block-down"|"tree-block-up"|"tree-recipe-down"|"tree-recipe-up"|"block-child-up"|"block-child-down"|"recipe-copy"
+---@alias ProductionRowButton fun(classname: string, action: ProductionRowAction, model_id: string, block_id: string, child_id: string): GuiButton
+---@alias ProductionBlockButton fun(classname: string, action: "block-remove"|"block-remove-confirmed"|"block-remove-canceled"|"block-unlink", model_id: string, block_id: string): GuiButton
+
 ---@class ElementData
 ---@field type string
 ---@field name string

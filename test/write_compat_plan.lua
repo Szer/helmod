@@ -47,4 +47,25 @@ script.on_init(function()
     ModelCompute.update(standard)
     storage.compat_modules_sheet = standard.id
     storage.compat_modules_export = Converter.write(standard)
+
+    local generator = Model.newModel()
+    local plant, engine = ModelBuilder.addRecipeIntoProductionBlock(generator, generator.block_root, "test-condenser", "energy")
+    engine.factory.fuel = {name="test-exhaust-steam", temperature=165}
+    ModelCompute.update(generator)
+    plant.products.energy.input = 900000
+    ModelCompute.update(generator)
+    storage.compat_generator_id = generator.id
+    storage.compat_generator_export = Converter.write(generator)
+    if script.mod_name == "helmod" then
+        local targeted = Model.newModel()
+        ModelBuilder.copyModel(targeted, generator)
+        local root = targeted.block_root
+        local old = assert(root.products["test-condensate#100"])
+        root.products.energy.input = nil
+        old.input = 7.5
+        ModelBuilder.updateChildContraint(Model.firstChild(root.children), {type="master", item=old})
+        ModelCompute.update(targeted)
+        storage.compat_condensate_id = targeted.id
+        storage.compat_condensate_export = Converter.write(targeted)
+    end
 end)

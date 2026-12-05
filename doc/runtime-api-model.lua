@@ -130,6 +130,7 @@
 ---@field value number
 
 ---@class BlockData
+---@field restore_generator_targets? boolean Resolve generator outlet temperatures after a plan import
 ---@field class "Block"
 ---@field id string
 ---@field index number

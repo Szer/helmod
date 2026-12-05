@@ -9,10 +9,10 @@ return function(saved, imported)
     local function entity(name, x, y)
         return assert(surface.create_entity{name=name, position={x, y}, force="player"})
     end
-    for index, name in ipairs({"test-condenser", "test-fluid-return", "test-no-outlet", "steam-engine", "test-capped-return", "test-scaled-return"}) do
+    for index, name in ipairs({"test-condenser", "test-fluid-return", "test-no-outlet", "steam-engine", "test-capped-return", "test-scaled-return", "test-burning-return", "test-empty-return"}) do
         local x = 20 * index
         local engine = entity(name, x, 0)
-        local fluid = name == "steam-engine" and "steam" or "test-exhaust-steam"
+        local fluid = (name == "steam-engine" or name == "test-empty-return") and "steam" or "test-exhaust-steam"
         engine.set_fluid(1, {name=fluid, temperature=165, amount=180})
         entity("substation", x + 3, 0)
         local load = entity("electric-energy-interface", x + 6, 0)
@@ -72,6 +72,14 @@ return function(saved, imported)
                 near(root.products["test-condensate#70"].input, 7.5)
                 assert(Model.firstChild(root.children).contraints["test-condensate#70"].type == "master")
             end
+        end
+        if storage.compat_mixed_export then
+            local mixed = Model.newModel()
+            ModelBuilder.copyModel(mixed, assert(Converter.read(storage.compat_mixed_export)))
+            ModelCompute.updateNow(mixed)
+            local outputs = mixed.block_root.products
+            assert(outputs["test-condensate#40"].input == nil and outputs["test-condensate#70"].input == nil,
+                "a shared target cannot be assigned to either temperature without knowing the routing")
         end
         for index = 2, #rigs do
             local rig = rigs[index]

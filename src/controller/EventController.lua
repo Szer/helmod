@@ -162,6 +162,10 @@ function EventController.onConfigurationChanged(data)
     for key, value in pairs(previous) do
       storage[key] = value
     end
+    for _, model in pairs(storage.models or {}) do
+      if model.block_root then model.block_root.restore_generator_targets = true end
+      for _, block in pairs(model.blocks or {}) do block.restore_generator_targets = true end
+    end
     storage._migrated.helmod = nil
   end
   local ok , err = pcall(function()

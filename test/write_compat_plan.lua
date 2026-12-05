@@ -67,5 +67,12 @@ script.on_init(function()
         ModelCompute.update(targeted)
         storage.compat_condensate_id = targeted.id
         storage.compat_condensate_export = Converter.write(targeted)
+
+        local mixed = Model.newModel()
+        ModelBuilder.copyModel(mixed, targeted)
+        local _, warm = ModelBuilder.addRecipeIntoProductionBlock(mixed, mixed.block_root, "test-warm-condenser", "energy")
+        warm.factory.fuel = {name="test-exhaust-steam", temperature=165}
+        ModelCompute.update(mixed)
+        storage.compat_mixed_export = Converter.write(mixed)
     end
 end)

@@ -3,6 +3,7 @@ local recycling = require "test_recycling_balance"
 local ConstraintView = require "gui.controls.ConstraintView"
 local sheetJobs = require "test_sheet_jobs"
 local checkConsumerControls = require "test_consumer_controls"
+local checkToolbarPermissions = require "test_toolbar_permissions"
 local Blueprint = require "core.Blueprint"
 local BlockHeader = require "gui.controls.BlockHeader"
 local BlockToolbar = require "gui.controls.BlockToolbar"
@@ -594,6 +595,7 @@ return function(case)
             checkHeaderRemoval(player)
         elseif case == "toolbar-scroll" then
             checkToolbarScroll(player)
+            checkToolbarPermissions(player, openBlock, find)
         elseif case == "sheet-jobs" then
             sheetJobs.check(player)
         elseif case == "refresh-scroll" then

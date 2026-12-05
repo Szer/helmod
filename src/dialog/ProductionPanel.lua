@@ -1923,66 +1923,6 @@ function ProductionPanel:addTableRowBlock(gui_table, model, parent, block)
 	return cell_recipe
 end
 
----@alias PanelToolbarHandler fun(event:LuaEvent, model:ModelData)
----@class PanelToolbarHandlers
----@field location PanelToolbarHandler
----@field logistics PanelToolbarHandler
----@field item PanelToolbarHandler
----@field fluid PanelToolbarHandler
-
----@type PanelToolbarHandlers
-local panelHandlers = {
-	location = function(event, model)
-		model.location = Player.getHMLocations()[event.element.selected_index]
-	end,
-	logistics = function()
-		local setting = BlockToolbar.setting.logistics
-		User.setParameter(setting, not User.getParameter(setting))
-	end,
-	item = function(event)
-		User.setParameter(BlockToolbar.setting.item, defines.constant.logistic_list_for_item[event.element.selected_index])
-	end,
-	fluid = function(event)
-		User.setParameter(BlockToolbar.setting.fluid, defines.constant.logistic_list_for_fluid[event.element.selected_index])
-	end,
-}
-local panelToolbar = BlockToolbar.bind(panelHandlers)
-
----@alias ScopedToolbarHandler fun(model:ModelData, block:BlockData, event:LuaEvent, classname:string)
----@class ScopedToolbarHandlers
----@field electricity ScopedToolbarHandler
----@field deep ScopedToolbarHandler
----@field limit ScopedToolbarHandler
----@field reset ScopedToolbarHandler
-
----@type ScopedToolbarHandlers
-local blockHandlers = {
-	electricity = function(model, _, event, classname)
-		if not User.isWriter(model) then return end
-		model.with_energy = not model.with_energy
-		ModelCompute.update(model)
-		Controller:send(defines.mod.events.on_gui_update, event, classname)
-	end,
-	deep = function(_, _, event, classname)
-		local setting = BlockToolbar.setting.deep
-		User.setParameter(setting, not User.getParameter(setting))
-		Controller:send(defines.mod.events.on_gui_update, event, classname)
-	end,
-	limit = function(model, block, event)
-		if not User.isWriter(model) then return end
-		ProductionBlockMode.setLimit(block, not block.by_limit)
-		ModelCompute.update(model)
-		Controller:send(defines.mod.events.on_gui_update, event)
-	end,
-	reset = function(model, block, event, classname)
-		if not User.isWriter(model) then return end
-		ModelBuilder.updateBlockChildrenProduction(block, 1)
-		ModelCompute.update(model)
-		Controller:send(defines.mod.events.on_gui_update, event, classname)
-	end,
-}
-local blockToolbar = BlockToolbar.bind(blockHandlers)
-
 -------------------------------------------------------------------------------
 ---On event
 ---@param event LuaEvent
@@ -1991,31 +1931,6 @@ function ProductionPanel:onEvent(event)
 
 	if block == nil then
 		block = model.blocks[event.item2]
-	end
-	local panelEdit = BlockToolbar.decodePanel(event)
-	if panelEdit then
-		panelToolbar[panelEdit.action](event, model)
-		Controller:send(defines.mod.events.on_gui_update, event)
-		return
-	end
-	local blockEdit = BlockToolbar.decodeBlock(event)
-	if blockEdit then
-		if block and blockEdit.model_id == model.id and blockEdit.block_id == block.id then
-			blockToolbar[blockEdit.action](model, block, event, self.classname)
-		end
-		return
-	end
-	local header = BlockHeader.decode(event)
-	if header ~= nil then
-		if block ~= nil and header.model_id == model.id and header.block_id == block.id then
-			self:onHeaderEdit(header, event, model)
-		end
-		return
-	end
-	local mode = BlockMode.decode(event)
-	if mode ~= nil and block ~= nil then
-		self:onBlockModeClick(event, mode, model, block)
-		return
 	end
 	---***************************
 	---access for all
@@ -2055,71 +1970,70 @@ function ProductionPanel:onEvent(event)
 	end
 end
 
----@param edit BlockHeaderEdit
 ---@param event LuaEvent
 ---@param model ModelData
-function ProductionPanel:onHeaderEdit(edit, event, model)
-	local setting
-	if edit.action == "block-all-ingredient-visible" then
-		setting = BlockHeader.setting.ingredients
-	elseif edit.action == "block-all-product-visible" then
-		setting = BlockHeader.setting.products
-	else
-		---@type ClearBlockInputs
-		local clear = edit
-		if not User.isWriter(model) then return end
-		ModelCompute.clearBlockInputs(model.blocks[clear.block_id] or model.block_root)
-		ModelCompute.update(model)
-		Controller:send(defines.mod.events.on_gui_update, event)
-		return
-	end
-	User.setParameter(setting, not User.getParameter(setting))
-	Controller:send(defines.mod.events.on_gui_update, event, self.classname)
+---@param block BlockData?
+local function targetsDisplayedBlock(event, model, block)
+	return block ~= nil and event.item1 == model.id and event.item2 == block.id
 end
 
 ---@param event LuaEvent
----@param click BlockModeClick
 ---@param model ModelData
----@param selected BlockData
-function ProductionPanel:onBlockModeClick(event, click, model, selected)
-	if click.model_id ~= model.id then return end
-	local block = selected
-	---@type ProductionBlockModeOption
-	local option
-	if click.action == "row-block-mode" then
-		block = model.blocks[click.block_id]
-		if block == nil or selected.children[click.block_id] ~= block then return end
-		local left = event.button == defines.mouse_button_type.left
-		if left and event.control and not event.shift then
-			option = ProductionBlockMode.option.consumer
-		elseif left and event.shift and not event.control then
-			option = ProductionBlockMode.option.input
-		else
-			Controller:closeEditionOrSelector()
-			Controller:send("on_gui_open", event, self.classname)
-			return
-		end
-	elseif click.action == "block-consumer" then
-		if click.block_id ~= selected.id then return end
-		option = ProductionBlockMode.option.consumer
-	else
-		---@type ToggleInput
-		local input = click
-		if input.block_id ~= selected.id then return end
-		option = ProductionBlockMode.option.input
+---@param selected BlockData?
+---@return BlockData? child
+---@return ProductionBlockModeOption? edit Plain clicks open the child.
+local function subBlockClick(event, model, selected)
+	if not selected or event.item1 ~= model.id or not event.item2 then return end
+	local child = model.blocks[event.item2]
+	if not child or selected.children[event.item2] ~= child then return end
+	if event.button == defines.mouse_button_type.left then
+		if event.control and not event.shift then return child, ProductionBlockMode.option.consumer end
+		if event.shift and not event.control then return child, ProductionBlockMode.option.input end
 	end
-	if not User.isWriter(model) then return end
-	ProductionBlockMode.toggle(block, option)
-	ModelCompute.update(model)
-	Controller:send(defines.mod.events.on_gui_update, event)
+	return child
 end
 
 -------------------------------------------------------------------------------
 ---On event
 ---@param event LuaEvent
----@param model table
----@param block table
+---@param model ModelData
+---@param block BlockData
 function ProductionPanel:onEventAccessAll(event, model, block)
+	local action = event.action
+	if action == BlockToolbar.action.location then
+		model.location = Player.getHMLocations()[event.element.selected_index]
+		Controller:send(defines.mod.events.on_gui_update, event)
+	elseif action == BlockToolbar.action.logistics then
+		local setting = BlockToolbar.setting.logistics
+		User.setParameter(setting, not User.getParameter(setting))
+		Controller:send(defines.mod.events.on_gui_update, event)
+	elseif action == BlockToolbar.action.item then
+		User.setParameter(BlockToolbar.setting.item, defines.constant.logistic_list_for_item[event.element.selected_index])
+		Controller:send(defines.mod.events.on_gui_update, event)
+	elseif action == BlockToolbar.action.fluid then
+		User.setParameter(BlockToolbar.setting.fluid, defines.constant.logistic_list_for_fluid[event.element.selected_index])
+		Controller:send(defines.mod.events.on_gui_update, event)
+	elseif action == BlockMode.action.icon then
+		local child, edit = subBlockClick(event, model, block)
+		if child and not edit then
+			Controller:closeEditionOrSelector()
+			Controller:send("on_gui_open", event, self.classname)
+		end
+	elseif targetsDisplayedBlock(event, model, block) then
+		local setting
+		if action == BlockToolbar.action.deep then
+			setting = BlockToolbar.setting.deep
+		elseif action == BlockHeader.action.products then
+			setting = BlockHeader.setting.products
+		elseif action == BlockHeader.action.ingredients then
+			setting = BlockHeader.setting.ingredients
+		end
+		if setting then
+			User.setParameter(setting, not User.getParameter(setting))
+			Controller:send(defines.mod.events.on_gui_update, event, self.classname)
+		end
+	end
+
 	if event.action == "refresh-model" then
 		ModelCompute.update(model)
 		Controller:send("on_gui_update", event)
@@ -2337,9 +2251,43 @@ end
 -------------------------------------------------------------------------------
 ---On event
 ---@param event LuaEvent
----@param model table
----@param block table
+---@param model ModelData
+---@param block BlockData
 function ProductionPanel:onEventAccessWrite(event, model, block)
+	local action = event.action
+	if action == BlockMode.action.icon then
+		local child, edit = subBlockClick(event, model, block)
+		if child and edit then
+			ProductionBlockMode.toggle(child, edit)
+			ModelCompute.update(model)
+			Controller:send(defines.mod.events.on_gui_update, event)
+		end
+	elseif targetsDisplayedBlock(event, model, block) then
+		if action == BlockToolbar.action.electricity then
+			model.with_energy = not model.with_energy
+			ModelCompute.update(model)
+			Controller:send(defines.mod.events.on_gui_update, event, self.classname)
+		elseif action == BlockToolbar.action.reset then
+			ModelBuilder.updateBlockChildrenProduction(block, 1)
+			ModelCompute.update(model)
+			Controller:send(defines.mod.events.on_gui_update, event, self.classname)
+		elseif action == BlockToolbar.action.limit then
+			ProductionBlockMode.setLimit(block, not block.by_limit)
+			ModelCompute.update(model)
+			Controller:send(defines.mod.events.on_gui_update, event)
+		elseif action == BlockHeader.action.clear then
+			ModelCompute.clearBlockInputs(block)
+			ModelCompute.update(model)
+			Controller:send(defines.mod.events.on_gui_update, event)
+		elseif action == BlockMode.action.consumer or action == BlockMode.action.input then
+			local option = ProductionBlockMode.option.consumer
+			if action == BlockMode.action.input then option = ProductionBlockMode.option.input end
+			ProductionBlockMode.toggle(block, option)
+			ModelCompute.update(model)
+			Controller:send(defines.mod.events.on_gui_update, event)
+		end
+	end
+
 	local selector_name = "HMRecipeSelector"
 	
 

@@ -9,6 +9,7 @@ local mod = work .. "/mods/helmod-fork"
 Runner.write(work .. "/mods/mod-list.json", [[{"mods":[{"name":"base","enabled":true},{"name":"space-age","enabled":true},{"name":"quality","enabled":true},{"name":"elevated-rails","enabled":true},{"name":"recycler","enabled":true},{"name":"helmod-fork","enabled":true}]}]])
 Runner.copy(root .. "/test/test_fork_repros.lua", mod .. "/test_fork_repros.lua")
 Runner.copy(root .. "/test/test_consumer_controls.lua", mod .. "/test_consumer_controls.lua")
+Runner.copy(root .. "/test/test_toolbar_permissions.lua", mod .. "/test_toolbar_permissions.lua")
 Runner.copy(root .. "/test/test_sheet_jobs.lua", mod .. "/test_sheet_jobs.lua")
 Runner.copy(root .. "/test/test_recycling_balance.lua", mod .. "/test_recycling_balance.lua")
 local control = Runner.read(mod .. "/control.lua")

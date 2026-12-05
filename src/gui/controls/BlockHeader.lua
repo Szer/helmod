@@ -31,14 +31,4 @@ function BlockHeader.buttonArgs(edit)
     return edit.action, edit.model_id, edit.block_id
 end
 
----@param event {action?:string,item1?:string,item2?:string}
----@return BlockHeaderEdit?
-function BlockHeader.decode(event)
-    if event.item1 == nil or event.item2 == nil then return nil end
-    local action = event.action
-    if action == BlockHeader.action.ingredients or action == BlockHeader.action.products or action == BlockHeader.action.clear then
-        return {action=action, model_id=event.item1, block_id=event.item2}
-    end
-end
-
 return BlockHeader

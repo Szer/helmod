@@ -5,12 +5,22 @@ local UnbuildableRecipe = require "gui.controls.UnbuildableRecipe"
 local FusionControl = require "gui.controls.FusionControl"
 local BoilerInletControl = require "gui.controls.BoilerInletControl"
 local ReactorNeighbour = require "gui.controls.ReactorNeighbour"
-local RecipePercentage = require "gui.controls.RecipePercentage"
 local SheetPlanner = require "data.SheetPlanner"
 -------------------------------------------------------------------------------
 ---Class to build recipe edition dialog
 ---@class RecipeEdition : FormModel
 RecipeEdition = newclass(FormModel)
+
+---@enum RecipeFieldAction
+local fieldAction = {
+    production = "recipe-update-production",
+    boilerInlet = "boiler-inlet-update",
+    fusionNeighbours = "fusion-neighbours-update",
+    fusionInlet = "fusion-inlet-update",
+}
+
+---@type RecipeEditorField
+local recipeField = GuiTextField
 
 local limit_display_height = 850
 local tool_spacing = 2
@@ -299,54 +309,10 @@ function RecipeEdition:onEvent(event)
             return
         end
 
-        local fusion = FusionControl.decode(event)
-        if fusion and fusion.model_id == model.id and fusion.block_id == block.id and fusion.recipe_id == recipe.id then
-            local machine = EntityPrototype(recipe.factory)
-            if recipe.type ~= defines.mod.recipes.energy.name then return end
-            if fusion.action == FusionControl.neighbours and machine:getType() == EntityType.fusionReactor then
-                local valid, value = FusionControl.parse(event.element.text, 0, math.huge)
-                if not valid then return end
-                recipe.factory.fusion_neighbours = value
-            elseif fusion.action == FusionControl.inlet and machine:getType() == EntityType.fusionGenerator and not machine:native().burns_fluid then
-                local minimum, maximum = machine:getFluidInletRange(machine:getFluidConsumptionFilter())
-                local valid, value = FusionControl.parse(event.element.text, minimum, maximum)
-                if not valid then
-                    game.get_player(event.player_index).print({FusionControl.caption.invalidInlet, minimum, maximum})
-                    return
-                end
-                recipe.factory.fusion_inlet_temperature = value
-            else
-                return
-            end
-            event.element.tags = {applied_text=event.element.text}
-            if ModelCompute.update(model, block) then return end
-            self:update(event)
-            Controller:send("on_gui_recipe_update", event)
-            return
-        end
-
-        local inlet = BoilerInletControl.decode(event)
-        if inlet and inlet.model_id == model.id and inlet.block_id == block.id and inlet.recipe_id == recipe.id then
-            local prototype = EntityPrototype(recipe.factory)
-            if recipe.type ~= defines.mod.recipes.boiler.name or prototype:getType() ~= "boiler" then return end
-            local minimum, maximum, target = prototype:getBoilerInletRange()
-            local valid, temperature = BoilerInletControl.parse(event.element.text, minimum, maximum, target)
-            if not valid then
-                game.get_player(event.player_index).print({"helmod_label.boiler-inlet-invalid", minimum, maximum, target})
-                return
-            end
-            recipe.factory.boiler_inlet_temperature = temperature
-            event.element.tags = {applied_text=event.element.text}
-            if ModelCompute.update(model, block) then return end
-            self:update(event)
-            Controller:send("on_gui_recipe_update", event)
-            return
-        end
-
-        local edit = RecipePercentage.decode(event)
-        if edit and edit.model_id == model.id and edit.block_id == block.id and edit.recipe_id == recipe.id then
-            local text = event.element.text
-            local production = (formula(text) or 100) / 100
+        local action = event.action
+        local targetsRecipe = event.item1 == model.id and event.item2 == block.id and event.item3 == recipe.id
+        if targetsRecipe and action == fieldAction.production then
+            local production = (formula(event.element.text) or 100) / 100
             ModelBuilder.updateRecipeProduction(recipe, production)
             if ModelCompute.update(model, block) then
                 event.element.tags = {applied_text=event.element.text}
@@ -354,6 +320,42 @@ function RecipeEdition:onEvent(event)
             end
             self:updateObjectInfo()
             Controller:send("on_gui_recipe_update", event)
+        end
+
+        if targetsRecipe and (action == fieldAction.boilerInlet or action == fieldAction.fusionNeighbours or action == fieldAction.fusionInlet) then
+            local machine = EntityPrototype(recipe.factory)
+            local text = event.element.text
+            if action == fieldAction.boilerInlet then
+                if recipe.type ~= defines.mod.recipes.boiler.name or machine:getType() ~= "boiler" then return end
+                local minimum, maximum, target = machine:getBoilerInletRange()
+                local valid, temperature = BoilerInletControl.parse(text, minimum, maximum, target)
+                if not valid then
+                    game.get_player(event.player_index).print({"helmod_label.boiler-inlet-invalid", minimum, maximum, target})
+                    return
+                end
+                recipe.factory.boiler_inlet_temperature = temperature
+            elseif recipe.type ~= defines.mod.recipes.energy.name then
+                return
+            elseif action == fieldAction.fusionNeighbours then
+                if machine:getType() ~= EntityType.fusionReactor then return end
+                local valid, value = FusionControl.parse(text, 0, math.huge)
+                if not valid then return end
+                recipe.factory.fusion_neighbours = value
+            else
+                if machine:getType() ~= EntityType.fusionGenerator or machine:native().burns_fluid then return end
+                local minimum, maximum = machine:getFluidInletRange(machine:getFluidConsumptionFilter())
+                local valid, value = FusionControl.parse(text, minimum, maximum)
+                if not valid then
+                    game.get_player(event.player_index).print({FusionControl.caption.invalidInlet, minimum, maximum})
+                    return
+                end
+                recipe.factory.fusion_inlet_temperature = value
+            end
+            event.element.tags = {applied_text=text}
+            if ModelCompute.update(model, block) then return end
+            self:update(event)
+            Controller:send("on_gui_recipe_update", event)
+            return
         end
 
         if event.action == "recipe-update-spoilage" then
@@ -903,9 +905,7 @@ function RecipeEdition:updateFactoryInfo(event)
             GuiElement.add(input_panel, GuiLabel("label-boiler-inlet"):caption({BoilerInletControl.caption.inlet}):tooltip(tooltip))
             local cell = GuiElement.add(input_panel, GuiFlowH("boiler-inlet"))
             local text = factory.boiler_inlet_temperature and tostring(factory.boiler_inlet_temperature) or ""
-            local field = GuiElement.add(cell, GuiTextField(self.classname, BoilerInletControl.buttonArgs{
-                action=BoilerInletControl.action, model_id=model.id, block_id=block.id, recipe_id=recipe.id
-            }):isNumeric():allowDecimal():allowNegative():text(text):tooltip(tooltip))
+            local field = GuiElement.add(cell, recipeField(self.classname, fieldAction.boilerInlet, model.id, block.id, recipe.id):isNumeric():allowDecimal():allowNegative():text(text):tooltip(tooltip))
             field.style.width = 65
             field.tags = {applied_text=text}
             if factory.boiler_inlet_temperature == nil then
@@ -924,9 +924,7 @@ function RecipeEdition:updateFactoryInfo(event)
             GuiElement.add(input_panel, GuiLabel(FusionControl.element.neighboursLabel):caption({FusionControl.caption.neighbours}):tooltip(tooltip))
             local cell = GuiElement.add(input_panel, GuiFlowH(FusionControl.element.neighboursRow))
             cell.style.horizontal_spacing = 8
-            local field = GuiElement.add(cell, GuiTextField(self.classname, FusionControl.buttonArgs{
-                action=FusionControl.neighbours, model_id=model.id, block_id=block.id, recipe_id=recipe.id
-            }):isNumeric():allowDecimal():text(tostring(factory.fusion_neighbours or 0)):tooltip(tooltip))
+            local field = GuiElement.add(cell, recipeField(self.classname, fieldAction.fusionNeighbours, model.id, block.id, recipe.id):isNumeric():allowDecimal():text(tostring(factory.fusion_neighbours or 0)):tooltip(tooltip))
             field.style.width = 44
             field.tags = {applied_text=field.text}
             local temperature = factory_prototype:getFusionPlasmaTemperature(factory_prototype:getFluidProductionFilter())
@@ -936,9 +934,7 @@ function RecipeEdition:updateFactoryInfo(event)
             GuiElement.add(input_panel, GuiLabel(FusionControl.element.inletLabel):caption({BoilerInletControl.caption.inlet}):tooltip(tooltip))
             local cell = GuiElement.add(input_panel, GuiFlowH(FusionControl.element.inletRow))
             local text = factory.fusion_inlet_temperature and tostring(factory.fusion_inlet_temperature) or ""
-            local field = GuiElement.add(cell, GuiTextField(self.classname, FusionControl.buttonArgs{
-                action=FusionControl.inlet, model_id=model.id, block_id=block.id, recipe_id=recipe.id
-            }):isNumeric():allowDecimal():allowNegative():text(text):tooltip(tooltip))
+            local field = GuiElement.add(cell, recipeField(self.classname, fieldAction.fusionInlet, model.id, block.id, recipe.id):isNumeric():allowDecimal():allowNegative():text(text):tooltip(tooltip))
             field.style.width = 65
             field.tags = {applied_text=text}
             if factory.fusion_inlet_temperature == nil then
@@ -1684,7 +1680,7 @@ function RecipeEdition:updateObjectInfo()
 
         GuiElement.add(tablePanel, GuiLabel("label-production"):caption({ "helmod_recipe-edition-panel.production" }))
         local production_value = (recipe.production or 1) * 100
-        local field = GuiElement.add(tablePanel, GuiTextField(self.classname, RecipePercentage.buttonArgs{action=RecipePercentage.action, model_id=model.id, block_id=block.id, recipe_id=recipe.id}):text(production_value):style("helmod_textfield"))
+        local field = GuiElement.add(tablePanel, recipeField(self.classname, fieldAction.production, model.id, block.id, recipe.id):text(production_value):style("helmod_textfield"))
         field.tags = {applied_text=field.text}
 
         if recipe.spoilage ~= nil and recipe.spoilage.has_spoil == true and User.getPreferenceSetting("display_spoilage") then

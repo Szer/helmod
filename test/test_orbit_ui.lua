@@ -1,4 +1,3 @@
-local FusionControl = require "gui.controls.FusionControl"
 local BlockHeader = require "gui.controls.BlockHeader"
 local ConstraintView = require "gui.controls.ConstraintView"
 local MatrixSupply = require "gui.controls.MatrixSupply"
@@ -71,17 +70,17 @@ local function checkFusionControls(player)
   assert(not Player.getLastError(), "fusion editor update")
  end
  open(reactor)
- assert(field(FusionControl.neighbours).text == "0")
- enter(FusionControl.neighbours, "1")
+ assert(field("fusion-neighbours-update").text == "0")
+ enter("fusion-neighbours-update", "1")
  assert(reactor.factory.fusion_neighbours == 1)
  Controller:getView("HMRecipeEdition"):close()
  open(reactor)
- assert(field(FusionControl.neighbours).text == "1")
+ assert(field("fusion-neighbours-update").text == "1")
  Controller:getView("HMRecipeEdition"):close()
  open(generator)
- enter(FusionControl.inlet, "2000000")
+ enter("fusion-inlet-update", "2000000")
  assert(generator.factory.fusion_inlet_temperature == 2e6)
- enter(FusionControl.inlet, "")
+ enter("fusion-inlet-update", "")
  assert(generator.factory.fusion_inlet_temperature == nil)
  Controller:getView("HMRecipeEdition"):close()
  game.tick_paused=false

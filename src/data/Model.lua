@@ -506,7 +506,8 @@ end
 function Model.newCustomizedRecipe()
   local id = (storage.customized_recipe_id or 0) + 1
   local name = string.format("%s_%s", defines.mod.recipe_customized_prefix, id)
-  current_recipe = {
+  return {
+      categories = {defines.mod.recipe_customized_category},
       type = defines.mod.recipes.recipe.name,
       name = name,
       energy = 1,
@@ -514,7 +515,6 @@ function Model.newCustomizedRecipe()
       ingredients = {},
       owner = Player.getName()
   }
-  return current_recipe
 end
 
 -------------------------------------------------------------------------------

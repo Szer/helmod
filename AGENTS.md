@@ -17,7 +17,7 @@ Characterize the current behavior before changing representations. Keep the refa
 - Split bindings that change meaning. Use tagged alternatives for real alternatives; keep `nil`, `false`, and zero distinct. If the contract is ambiguous, stop and discuss it rather than adding `any`, casts, or suppressions to silence the checker.
 - Run the same characterization tests after refactoring, plus a regression for the intended fix. Verify observable quantities or controls in Factorio, not just helper return values.
 
-Keep persisted field names, recipe identifiers and import keys compatible with original Helmod plans. Exercise existing saved data when a change affects how plans are read or recalculated.
+Keep persisted field names, recipe identifiers and import keys compatible with original Helmod plans. Start upstream ports with upstream behavior and storage formats, then layer fork features on top. Verify saves and sheet imports from the previous fork and current upstream releases in Factorio. Flag any data that cannot be carried across.
 
 ## Sheet calculations
 

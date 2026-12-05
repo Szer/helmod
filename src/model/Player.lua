@@ -1,3 +1,4 @@
+local CustomRecipeCategories = require "model.recipe.CustomRecipeCategories"
 local SiloRecipes = require "model.SiloRecipes"
 local EntityType = require "model.EntityType"
 local FixedRecipe = require "model.recipe.FixedRecipe"
@@ -2039,6 +2040,17 @@ function Player.getCustomizedRecipes()
 end
 
 -------------------------------------------------------------------------------
+---@param recipe table
+---@return table
+local function copyCustomizedRecipe(recipe)
+    local copy = table.deepcopy(recipe)
+    if copy.type == defines.mod.recipes.recipe.name then
+        copy.categories = CustomRecipeCategories.read(copy, defines.mod.recipe_customized_category)
+        copy.category = nil
+    end
+    return copy
+end
+
 ---Return customized recipe
 ---@param name string
 ---@return table
@@ -2046,7 +2058,7 @@ function Player.getCustomizedRecipe(name)
     local customized_recipes = Player.getCustomizedRecipes()
     local recipe = customized_recipes[name]
     if recipe ~= nil then
-        return table.deepcopy(recipe)
+        return copyCustomizedRecipe(recipe)
     end
     return nil
 end
@@ -2059,7 +2071,7 @@ function Player.setCustomizedRecipe(recipe)
     if customized_recipes[recipe.name] == nil then
        storage.customized_recipe_id = (storage.customized_recipe_id or 0) + 1 
     end
-    customized_recipes[recipe.name] = table.deepcopy(recipe)
+    customized_recipes[recipe.name] = copyCustomizedRecipe(recipe)
 end
 
 -------------------------------------------------------------------------------

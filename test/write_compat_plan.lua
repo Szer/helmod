@@ -26,4 +26,25 @@ script.on_init(function()
     root.products["iron-gear-wheel"].input = 2
     ModelCompute.update(standard)
     storage.compat_standard = Converter.write(standard)
+
+    Model.setFactory(gear, "assembling-machine-2")
+    ModelBuilder.setFactoryModulePriority(gear, {{name="speed-module", quality="uncommon", amount=2}})
+    gear.beacons = {}
+    local beacon = Model.addBeacon(gear, "beacon", "rare", 4, 0.5, 1)
+    ModelBuilder.setBeaconModulePriority(beacon, gear, {{name="efficiency-module", quality="uncommon", amount=1}})
+
+    local nested = Model.newBlock(standard, gear)
+    nested.parent_id = root.id
+    nested.index = table_size(root.children)
+    standard.blocks[nested.id] = nested
+    root.children[nested.id] = nested
+    for _, block in ipairs({root, nested}) do
+        local _, target = ModelBuilder.addRecipeIntoProductionBlock(standard, block, gear.name, gear.type)
+        Model.setFactory(target, "assembling-machine-2")
+        target.beacons[1].combo = 1
+    end
+    ModelBuilder.addRecipeIntoProductionBlock(standard, root, "copper-plate", "recipe")
+    ModelCompute.update(standard)
+    storage.compat_modules_sheet = standard.id
+    storage.compat_modules_export = Converter.write(standard)
 end)

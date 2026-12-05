@@ -89,6 +89,16 @@ script.on_nth_tick(1, function()
     importedModules.time = modules.time
     ModelBuilder.copyModel(importedModules, modules)
     checkSheetTools(importedModules)
+    for _, sample in ipairs(storage.compat_power) do
+        local pasted = Model.newModel()
+        ModelBuilder.copyModel(pasted, assert(Converter.read(sample.export)))
+        for _, sheet in ipairs({storage.models[sample.id], pasted}) do
+            ModelCompute.updateNow(sheet)
+            assert(sheet.with_energy == sample.expected, "preserve sheet electricity setting")
+            local power = sheet.block_root.ingredients.energy
+            assert((power and power.amount or 0) == (sample.expected and 155000 or 0), "power demand")
+        end
+    end
     local generator = assert(Converter.read(storage.compat_generator_export))
     local importedGenerator = Model.newModel()
     importedGenerator.time = generator.time

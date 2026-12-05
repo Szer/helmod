@@ -26,6 +26,22 @@ script.on_init(function()
     root.products["iron-gear-wheel"].input = 2
     ModelCompute.update(standard)
     storage.compat_standard = Converter.write(standard)
+    storage.compat_power = {}
+    local function powerSheet(setting, expected)
+        local power = Model.newModel()
+        power.with_energy = setting
+        local block, row = ModelBuilder.addRecipeIntoProductionBlock(power, power.block_root, "iron-gear-wheel", "recipe")
+        Model.setFactory(row, "assembling-machine-1")
+        ModelCompute.update(power)
+        block.products["iron-gear-wheel"].input = 2
+        ModelCompute.update(power)
+        table.insert(storage.compat_power, {id=power.id, export=Converter.write(power), expected=expected})
+    end
+    powerSheet(nil, script.mod_name ~= "helmod")
+    if script.mod_name == "helmod" then
+        powerSheet(true, true)
+        powerSheet(false, false)
+    end
 
     Model.setFactory(gear, "assembling-machine-2")
     ModelBuilder.setFactoryModulePriority(gear, {{name="speed-module", quality="uncommon", amount=2}})

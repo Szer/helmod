@@ -13,6 +13,8 @@ The maintained branch is `fork`. Keep Helfima’s credits, original history, lic
 
 Characterize the current behavior before changing representations. Keep the refactor local to the bug or boundary under test, and distinguish intended fixes from behavior that must remain unchanged.
 
+Check how upstream and adjacent callers handle the same operation. Extend the existing path when it can enforce the same contract.
+
 - Move new typed logic into the LuaLS CI check, leaving Factorio/GUI adapters small. For a promised type guarantee, test it with an intentionally invalid call that must fail for the expected diagnostic.
 - Split bindings that change meaning. Use tagged alternatives for real alternatives; keep `nil`, `false`, and zero distinct. If the contract is ambiguous, stop and discuss it rather than adding `any`, casts, or suppressions to silence the checker.
 - Run the same characterization tests after refactoring, plus a regression for the intended fix. Verify observable quantities or controls in Factorio, not just helper return values.
@@ -26,10 +28,9 @@ Record external calculation inputs in `SheetDependencies`. Test changed and inde
 
 ## Typed GUI actions
 
-- Follow `ChildRemoval` for panel actions. Give each variant a literal `action` and required named fields, and share that discriminated union between button construction and handling.
-- Encode the payload at the button and decode it at the dispatcher boundary. Keep the existing button names and argument order so saved GUI controls still work.
-- Narrow the union in the handler and type the remaining case explicitly. Include live call sites in the LuaLS gate and verify that a misspelled tag, a missing payload field, and an unhandled variant fail CI.
-- Use shared named actions in buttons and handlers. When using a handler table, type its required entries and make CI reject a missing handler.
+- Use the surrounding upstream GUI convention. Recipe-row controls call the positional `GuiButton` constructor with a signature that requires the model, parent block and child IDs. Keep saved button names and argument order stable.
+- Route edits through the panel’s existing permission handlers. Use discriminated unions where actions have distinct payloads or outcomes, such as deletion confirmation. Share a helper when it replaces repeated behavior or enforces a specific invariant.
+- Type-check live callers and handlers. Keep deliberately invalid calls in fixtures with their expected diagnostics, and exercise button names, targets and effects through the Factorio GUI.
 - The production panel keeps scroll panes when the displayed sheet and block stay the same. Reserve explicit scroll targets for navigation, added recipes, and moved rows.
 
 ## PR titles and release notes

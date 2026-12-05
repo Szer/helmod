@@ -15,12 +15,6 @@ local BlockRemoval = {}
 
 ---@alias BlockRemovalAction RequestBlockRemoval | ConfirmBlockRemoval | CancelBlockRemoval
 
----@param event BlockRemovalAction
----@return string action, string model_id, string block_id
-function BlockRemoval.buttonArgs(event)
-    return event.action, event.model_id, event.block_id
-end
-
 ---@param action string?
 ---@return "block-remove"|"block-remove-confirmed"|"block-remove-canceled"|nil
 function BlockRemoval.tag(action)

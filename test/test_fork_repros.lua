@@ -248,6 +248,33 @@ local function checkTreeControls(player)
     assert(child.unlinked ~= before)
     press("block-unlink", child.id)
     assert(child.unlinked == before)
+    local originalDirection = parent.by_product
+    for _, byProduct in ipairs({true, false}) do
+        parent.by_product = byProduct
+        ModelCompute.update(model)
+        panel = openBlock(model, parent)
+        _, _, pane = panel:getDataPanel()
+        local buttons = assert(find(pane, "block-child-remove=" .. model.id .. "=" .. parent.id .. "=" .. recipe.id)).parent.children
+        local target = "=" .. model.id .. "=" .. parent.id .. "=" .. recipe.id
+        local actions = {"tree-recipe-down", byProduct and "block-child-up" or "block-child-down",
+            "block-child-remove", "tree-recipe-up", byProduct and "block-child-down" or "block-child-up", "recipe-copy"}
+        for index, action in ipairs(actions) do
+            assert(buttons[index].name == "HMProductionPanel=" .. action .. target, "unexpected recipe button at " .. index)
+        end
+    end
+    parent.by_product = originalDirection
+    ModelCompute.update(model)
+    panel = openBlock(model, parent)
+    _, _, pane = panel:getDataPanel()
+    local originalIndex = recipe.index
+    local target = parent.id .. "=" .. recipe.id
+    press("block-child-up", target)
+    assert(recipe.index == originalIndex - 1)
+    press("block-child-down", target)
+    assert(recipe.index == originalIndex)
+    local count = table_size(parent.children)
+    press("recipe-copy", target)
+    assert(table_size(parent.children) == count + 1 and parent.children[recipe.id] == recipe)
     for _, row in ipairs({child, recipe}) do
         local prefix = row == child and "tree-block-" or "tree-recipe-"
         local target = parent.id .. "=" .. row.id

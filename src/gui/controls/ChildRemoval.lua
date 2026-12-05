@@ -16,12 +16,6 @@ local ChildRemoval = {}
 
 ---@alias ChildRemovalAction RequestChildRemoval | ConfirmChildRemoval | CancelChildRemoval
 
----@param event ChildRemovalAction
----@return string action, string model_id, string block_id, string child_id
-function ChildRemoval.buttonArgs(event)
-    return event.action, event.model_id, event.block_id, event.child_id
-end
-
 ---@param event {action?:string, item1?:string, item2?:string, item3?:string}
 ---@return ChildRemovalAction?
 function ChildRemoval.decode(event)

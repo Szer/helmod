@@ -205,6 +205,7 @@
 ---@field generators any
 ---@field parameters ParametersData
 ---@field location LocationData
+---@field with_energy boolean
 
 ---@class ThumbnailsColorData
 ---@field default string

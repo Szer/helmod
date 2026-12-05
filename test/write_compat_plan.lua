@@ -43,6 +43,16 @@ script.on_init(function()
         powerSheet(false, false)
     end
 
+    local battery = Model.newModel()
+    battery.with_energy = false
+    ModelBuilder.addRecipeIntoProductionBlock(battery, battery.block_root, "accumulator", "energy")
+    local _, machine = ModelBuilder.addRecipeIntoProductionBlock(battery, battery.block_root, "iron-gear-wheel", "recipe")
+    Model.setFactory(machine, "assembling-machine-1")
+    ModelCompute.update(battery)
+    assert(battery.block_root.ingredients.energy)
+    battery.with_energy = nil
+    storage.compat_battery_export = Converter.write(battery)
+
     Model.setFactory(gear, "assembling-machine-2")
     ModelBuilder.setFactoryModulePriority(gear, {{name="speed-module", quality="uncommon", amount=2}})
     gear.beacons = {}

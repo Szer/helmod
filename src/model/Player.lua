@@ -297,17 +297,18 @@ end
 ---@param recipe table
 ---@param type string
 ---@param index number
+---@param with_energy? boolean
 ---@return any
-function Player.setSmartToolRecipeConstantCombinator(recipe, type, index)
+function Player.setSmartToolRecipeConstantCombinator(recipe, type, index, with_energy)
     if Lua_player == nil or recipe == nil then
         return nil
     end
     local elements = nil
     local recipe_prototype = RecipePrototype(recipe)
     if type == "product" then
-        elements = recipe_prototype:getQualityProducts(recipe.factory, recipe.quality)
+        elements = recipe_prototype:getQualityProducts(recipe)
     else
-        elements = recipe_prototype:getQualityIngredients(recipe.factory, recipe.quality)
+        elements = recipe_prototype:getQualityIngredients(recipe, with_energy)
     end
     if elements == nil then
         return nil
@@ -351,17 +352,18 @@ end
 ---@param type string
 ---@param index number
 ---@param always_show boolean
+---@param with_energy? boolean
 ---@return any
-function Player.setSmartToolRecipeDisplayPanel(recipe, type, index, always_show)
+function Player.setSmartToolRecipeDisplayPanel(recipe, type, index, always_show, with_energy)
     if Lua_player == nil or recipe == nil then
         return nil
     end
     local elements = nil
     local recipe_prototype = RecipePrototype(recipe)
     if type == "product" then
-        elements = recipe_prototype:getQualityProducts(recipe.factory, recipe.quality)
+        elements = recipe_prototype:getQualityProducts(recipe)
     else
-        elements = recipe_prototype:getQualityIngredients(recipe.factory, recipe.quality)
+        elements = recipe_prototype:getQualityIngredients(recipe, with_energy)
     end
     if elements == nil then
         return nil

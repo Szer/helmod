@@ -31,7 +31,7 @@ local function checkSplitCoalReturn()
     model.parameters.effects.quality = 0.1
     ModelCompute.update(model)
     local gross_coal = 0
-    for _, result in ipairs(RecipePrototype(recipe):getQualityProducts(recipe.factory, recipe.quality)) do
+    for _, result in ipairs(RecipePrototype(recipe):getQualityProducts(recipe)) do
         if result.name == "coal" then gross_coal = gross_coal + Product(result):getAmount(recipe) end
     end
     near(gross_coal, 0.75, "gross coal return across qualities")

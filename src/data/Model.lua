@@ -137,6 +137,7 @@ function Model.newModel()
   model.blocks = {}
   model.ingredients = {}
   model.resources = {}
+  model.with_energy = false
   model.time = 1
   model.version = Model.version
   model.index = table.size(storage.models)
@@ -149,6 +150,7 @@ end
 ---@param model ModelData
 function Model.appendParameters(model)
   if model ~= nil then
+    if model.with_energy == nil then model.with_energy = true end
     if model.parameters == nil then
       model.parameters = {}
     end
@@ -163,7 +165,9 @@ end
 ---@return table
 function Model.getModelById(model_id)
   if model_id ~= nil and storage.models ~= nil then
-    return storage.models[model_id]
+    local model = storage.models[model_id]
+    Model.appendParameters(model)
+    return model
   end
 end
 
@@ -181,7 +185,7 @@ function Model.getParameterObjects(parameter)
       return model
     end
     if parameter.model ~= nil and storage.models[parameter.model] ~= nil then
-      local model = storage.models[parameter.model]
+      local model = Model.getModelById(parameter.model)
       local block, recipe
       if parameter.block ~= nil and model ~= nil and model.blocks ~= nil then
         block = model.blocks[parameter.block]

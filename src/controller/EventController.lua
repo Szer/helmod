@@ -163,10 +163,13 @@ function EventController.onConfigurationChanged(data)
       storage[key] = value
     end
     for _, model in pairs(storage.models or {}) do
+      model.with_energy = model.with_energy == true
       if model.block_root then model.block_root.restore_generator_targets = true end
       for _, block in pairs(model.blocks or {}) do block.restore_generator_targets = true end
     end
     storage._migrated.helmod = nil
+  else
+    for _, model in pairs(storage.models or {}) do Model.appendParameters(model) end
   end
   local ok , err = pcall(function()
     if data.mod_changes[script.mod_name] then

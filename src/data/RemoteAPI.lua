@@ -17,11 +17,11 @@ function RemoteAPI.expose()
             end
             return storage.models
         end,
-        get_recipe = function(recipe)
+        get_recipe = function(recipe, with_energy)
             recipe.products = {}
             recipe.ingredients = {}
             local prototype = RecipePrototype(recipe)
-            for _, lua_product in pairs(prototype:getQualityProducts(recipe.factory, recipe.quality)) do
+            for _, lua_product in pairs(prototype:getQualityProducts(recipe)) do
                 local product_prototype = Product(lua_product)
                 local product = product_prototype:clone()
 				product.count = product_prototype:countProduct(recipe)
@@ -29,7 +29,7 @@ function RemoteAPI.expose()
 				product.count_deep = product_prototype:countDeepProduct(recipe)
                 table.insert(recipe.products, product)
             end
-            for _, lua_ingredient in pairs(prototype:getQualityIngredients(recipe.factory, recipe.quality)) do
+            for _, lua_ingredient in pairs(prototype:getQualityIngredients(recipe, with_energy)) do
                 local ingredient_prototype = Product(lua_ingredient)
                 local ingredient = ingredient_prototype:clone()
 				ingredient.count = ingredient_prototype:countIngredient(recipe)

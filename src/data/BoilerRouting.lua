@@ -71,8 +71,8 @@ local function resolve(block, feeds, trial)
                 products, ingredients = child.products, child.ingredients
             else
                 local recipe = RecipePrototype(child)
-                products = recipe:getQualityProducts(child.factory, child.quality)
-                ingredients = recipe:getQualityIngredients(child.factory, child.quality)
+                products = recipe:getQualityProducts(child)
+                ingredients = recipe:getQualityIngredients(child)
             end
             for _, product in pairs(products) do
                 local supply = supplies[product.name]

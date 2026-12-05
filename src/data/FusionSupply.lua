@@ -19,7 +19,7 @@ function FusionSupply.collect(block, keys)
     for key in pairs(keys) do outputs[key] = {sources={}, temperatures={}} end
     for _, child in pairs(block.children) do
         local products = child.products
-        if child.class ~= "Block" then products = RecipePrototype(child):getQualityProducts(child.factory, child.quality) end
+        if child.class ~= "Block" then products = RecipePrototype(child):getQualityProducts(child) end
         for _, product in pairs(products) do
             local output = outputs[product.name]
             if output and product.type == "fluid" and Product(product):getTableKey() == product.name then

@@ -88,9 +88,10 @@ return function(player)
         ModelCompute.updateNow(model)
         Controller:send("on_gui_update", {}, "HMProductionPanel")
         local steel = assert(button(player.gui.screen, "product", "steel-plate", scrap.id))
-        local mask = steel.mask_infos
+        local mask = steel.mask_contrain
         assert(not (mask and mask[GuiElement.getSprite(defines.sprite_info.master)]), mode .. " shows inactive constraint")
-        assert(not (mask and mask[GuiElement.getSprite(defines.sprites.pick_cursor.red)]), mode .. " shows stale pivot")
+        local pivot = steel.mask_pivot
+        assert(not (pivot and pivot[GuiElement.getSprite(defines.sprites.pick_cursor.red)]), mode .. " shows stale pivot")
         assert(not serpent.line(steel.tooltip):find("controls.contraint-plus", 1, true), mode .. " advertises inactive constraint")
         clickConstraint(steel, false)
         assert(scrap.contraints["steel-plate"], mode .. " changed stored constraint")

@@ -414,7 +414,7 @@ function ProductionPanel:updateSubMenuLeftPanel(model, block)
 	local block_id = block.id
 	GuiElement.add(group_selector, GuiButton("HMRecipeSelector", "OPEN", model.id, block_id):sprite("menu", defines.sprites.script.black, defines.sprites.script.black):style("helmod_button_menu_actived_green"):tooltip({"helmod_result-panel.add-button-recipe" }))
 	if next(Orbit.machines()) ~= nil then
-		GuiElement.add(group_selector, GuiButton("HMOrbitSelector", "OPEN", model.id, block_id):sprite("menu", defines.sprites.rocket.blue):style("helmod_button_menu_actived_green"):tooltip({"helmod_orbit.add"}))
+		GuiElement.add(group_selector, GuiButton("HMOrbitSelector", "OPEN", model.id, block_id):sprite("menu", defines.sprites.rocket_orbit.black):style("helmod_button_menu_actived_green"):tooltip({"helmod_orbit.add"}))
 	end
 	GuiElement.add(group_selector, GuiButton("HMTechnologySelector", "OPEN", model.id, block_id):sprite("menu", defines.sprites.education.black, defines.sprites.education.black):style("helmod_button_menu_actived_green"):tooltip({"helmod_result-panel.add-button-technology" }))
 	GuiElement.add(group_selector, GuiButton("HMRecipeCustomization", "OPEN", model.id, block_id):sprite("menu", defines.sprites.create.black, defines.sprites.create.black):style("helmod_button_menu_actived_green"):tooltip({"helmod_result-panel.add-button-customized-recipe" }))
@@ -505,6 +505,13 @@ function ProductionPanel:updateSubMenuLeftPanel(model, block)
 			GuiElement.add(group_tool, consumerButton:sprite(defines.sprite_type.menu, defines.sprites.cookie_cutter.white, defines.sprites.cookie_cutter.black):style(defines.styles.button.menu_selected):tooltip({ BlockMode.label.producer }))
 		else
 			GuiElement.add(group_tool, consumerButton:sprite(defines.sprite_type.menu, defines.sprites.cookie_cutter.black, defines.sprites.cookie_cutter.black):style(defines.styles.button.menu):tooltip({ BlockMode.label.consumer }))
+		end
+
+		local powerButton = GuiButton(self.classname, BlockToolbar.buttonArgs{action=BlockToolbar.action.electricity, model_id=model.id, block_id=block_id})
+		if model.with_energy == true then
+			GuiElement.add(group_tool, powerButton:sprite(defines.sprite_type.menu, defines.sprites.event.white, defines.sprites.event.black):style(defines.styles.button.menu_selected):tooltip({ BlockToolbar.tooltip.disableElectricity }))
+		else
+			GuiElement.add(group_tool, powerButton:sprite(defines.sprite_type.menu, defines.sprites.event.black, defines.sprites.event.black):style(defines.styles.button.menu):tooltip({ BlockToolbar.tooltip.enableElectricity }))
 		end
 
 		-- reset production %
@@ -1528,7 +1535,7 @@ function ProductionPanel:addTableRowRecipe(gui_table, model, block, recipe)
 			cell_scroll.horizontal_scroll_policy = "never"
 			local cell_products = GuiElement.add(cell_scroll, GuiTable(ConstraintView.side.products, recipe.id):column(display_product_cols):style("helmod_table_list"))
 			local product_color = User.getThumbnailColor(defines.thumbnail_color.names.product_default)
-			local lua_products = recipe_prototype:getQualityProducts(recipe.factory, recipe.quality)
+			local lua_products = recipe_prototype:getQualityProducts(recipe)
 			if #lua_products <= 2*display_product_cols then
 				skip_hidden_products = true
 			end
@@ -1598,7 +1605,7 @@ function ProductionPanel:addTableRowRecipe(gui_table, model, block, recipe)
 			cell_scroll.horizontal_scroll_policy = "never"
 			local cell_ingredients = GuiElement.add(cell_scroll, GuiTable(ConstraintView.side.ingredients, recipe.id):column(display_ingredient_cols):style("helmod_table_list"))
 			local ingredient_color = User.getThumbnailColor(defines.thumbnail_color.names.ingredient_default)
-			local lua_ingredients = GuiElement.visibleIngredients(recipe_prototype:getQualityIngredients(recipe.factory, recipe.quality))
+			local lua_ingredients = GuiElement.visibleIngredients(recipe_prototype:getQualityIngredients(recipe, model.with_energy))
 			if table.size(lua_ingredients) <= 2*display_ingredient_cols then
 				skip_hidden_products = true
 			end
@@ -1978,12 +1985,19 @@ local panelToolbar = BlockToolbar.bind(panelHandlers)
 
 ---@alias ScopedToolbarHandler fun(model:ModelData, block:BlockData, event:LuaEvent, classname:string)
 ---@class ScopedToolbarHandlers
+---@field electricity ScopedToolbarHandler
 ---@field deep ScopedToolbarHandler
 ---@field limit ScopedToolbarHandler
 ---@field reset ScopedToolbarHandler
 
 ---@type ScopedToolbarHandlers
 local blockHandlers = {
+	electricity = function(model, _, event, classname)
+		if not User.isWriter(model) then return end
+		model.with_energy = not model.with_energy
+		ModelCompute.update(model)
+		Controller:send(defines.mod.events.on_gui_update, event, classname)
+	end,
 	deep = function(_, _, event, classname)
 		local setting = BlockToolbar.setting.deep
 		User.setParameter(setting, not User.getParameter(setting))

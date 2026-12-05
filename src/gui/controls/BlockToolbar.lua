@@ -2,6 +2,7 @@ local BlockToolbar = {}
 
 ---@enum BlockToolbarAction
 BlockToolbar.action = {
+    electricity = "model-with-energy",
     deep = "display-count-deep",
     limit = "block-limit",
     reset = "reset-production",
@@ -12,6 +13,8 @@ BlockToolbar.action = {
 }
 
 BlockToolbar.tooltip = {
+    enableElectricity = "helmod_label.with-electrical-consumption",
+    disableElectricity = "helmod_label.without-electrical-consumption",
     deep = "tooltip.display-deep-count",
     limit = "helmod_label.assembler-limitation",
     reset = "helmod_button.reset-block-production",
@@ -28,6 +31,9 @@ BlockToolbar.setting = {
 ---@class BlockToolbarTarget
 ---@field model_id string
 ---@field block_id string
+
+---@class ToolbarElectricity : BlockToolbarTarget
+---@field action "model-with-energy"
 
 ---@class ToolbarDeep : BlockToolbarTarget
 ---@field action "display-count-deep"
@@ -50,7 +56,7 @@ BlockToolbar.setting = {
 ---@class ToolbarLocation
 ---@field action "change-location"
 
----@alias ScopedToolbarEdit ToolbarDeep|ToolbarLimit|ToolbarReset
+---@alias ScopedToolbarEdit ToolbarDeep|ToolbarLimit|ToolbarReset|ToolbarElectricity
 ---@alias PanelToolbarEdit ToolbarLogistics|ToolbarItem|ToolbarFluid|ToolbarLocation
 
 ---@param edit PanelToolbarEdit
@@ -80,7 +86,7 @@ end
 function BlockToolbar.decodeBlock(event)
     local action = event.action
     if event.item1 and event.item2 and (action == BlockToolbar.action.deep
-        or action == BlockToolbar.action.limit or action == BlockToolbar.action.reset) then
+        or action == BlockToolbar.action.limit or action == BlockToolbar.action.reset or action == BlockToolbar.action.electricity) then
         return {action=action, model_id=event.item1, block_id=event.item2}
     end
 end

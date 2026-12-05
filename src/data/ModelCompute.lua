@@ -162,11 +162,11 @@ local function solvePreparedBlock(model, block)
         return
     end
     local function solve(prepared)
-        ModelCompute.prepareBlockObjectives(prepared)
-        ModelCompute.computeBlock(prepared, model.parameters, true)
+        ModelCompute.prepareBlockObjectives(prepared, model.with_energy)
+        ModelCompute.computeBlock(prepared, model.parameters, true, model.with_energy)
     end
     local inlets, plasmaKeys = {}, {}
-    ModelCompute.prepareBlockElements(block, inlets, plasmaKeys)
+    ModelCompute.prepareBlockElements(block, inlets, plasmaKeys, model.with_energy)
     local outputs = FusionSupply.collect(block, plasmaKeys)
     if #inlets > 0 then BoilerRouting.apply(block, inlets, solve, outputs) end
     for _, row in ipairs(inlets) do
@@ -552,7 +552,8 @@ end
 -------------------------------------------------------------------------------
 ---Prepare objectives of block
 ---@param block BlockData
-function ModelCompute.prepareBlockObjectives(block)
+---@param with_energy? boolean
+function ModelCompute.prepareBlockObjectives(block, with_energy)
     -- state = 0 => product
     -- state = 1 => main product
     -- state = 2 => remaining product
@@ -582,9 +583,9 @@ function ModelCompute.prepareBlockObjectives(block)
             else
                 local recipe = RecipePrototype(child)
                 if block.by_product == false then
-                    elements = recipe:getQualityIngredients(child.factory, child.quality)
+                    elements = recipe:getQualityIngredients(child, with_energy)
                 else
-                    elements = recipe:getQualityProducts(child.factory, child.quality)
+                    elements = recipe:getQualityProducts(child)
                 end
             end
 
@@ -621,7 +622,8 @@ end
 ---@param block BlockData
 ---@param inlets? RecipeData[] Thermal consumers with automatic inlet temperature
 ---@param plasmaKeys? table<string,boolean> Fluids heated by fusion reactors
-function ModelCompute.prepareBlockElements(block, inlets, plasmaKeys)
+---@param with_energy? boolean
+function ModelCompute.prepareBlockElements(block, inlets, plasmaKeys, with_energy)
     local children = block.children
     if children ~= nil then
         local block_products = {}
@@ -658,8 +660,8 @@ function ModelCompute.prepareBlockElements(block, inlets, plasmaKeys)
                     end
                 end
                 local recipe_prototype = RecipePrototype(child)
-                child_products = recipe_prototype:getQualityProducts(child.factory, child.quality)
-                child_ingredients = recipe_prototype:getQualityIngredients(child.factory, child.quality)
+                child_products = recipe_prototype:getQualityProducts(child)
+                child_ingredients = recipe_prototype:getQualityIngredients(child, with_energy)
                 child.spoilage = {products={}, ingredients={}}
             end
             -- prepare products
@@ -821,7 +823,8 @@ end
 ---Compute production block
 ---@param block table
 ---@param factories_prepared boolean?
-function ModelCompute.computeBlock(block, parameters, factories_prepared)
+---@param with_energy? boolean
+function ModelCompute.computeBlock(block, parameters, factories_prepared, with_energy)
     local children = block.children
     block.power = 0
     block.count = 1
@@ -845,6 +848,7 @@ function ModelCompute.computeBlock(block, parameters, factories_prepared)
         end
 
         local debug = User.getModGlobalSetting("debug_solver")
+        my_solver.with_energy = with_energy
         my_solver:solve(block, parameters, debug, factories_prepared)
         
     end

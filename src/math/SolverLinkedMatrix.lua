@@ -5,6 +5,7 @@ local Profile = require "math.linked.Profile"
 -------------------------------------------------------------------------------
 ---Description of the module.
 ---@class SolverLinkedMatrix
+---@field with_energy? boolean
 SolverLinkedMatrix = newclass(function(base)
 end)
 
@@ -146,7 +147,7 @@ function SolverLinkedMatrix:linkedOutputAmount(block, key)
             if linked and linked.amount > 0 then return linked.amount end
         else
             local prototype = RecipePrototype(child)
-            for _, output in pairs(prototype:getQualityProducts(child.factory, child.quality)) do
+            for _, output in pairs(prototype:getQualityProducts(child)) do
                 local product = Product(output)
                 if product:getTableKey() == key then
                     local amount = product:getAmount(child)
@@ -432,8 +433,8 @@ function SolverLinkedMatrix:get_block_matrix(block, parameters, factories_prepar
                 end
                 child_info.is_technology = recipe.type == "technology"
 
-                child_info.products = recipe_prototype:getQualityProducts(recipe.factory, recipe.quality)
-                child_info.ingredients = recipe_prototype:getQualityIngredients(recipe.factory, recipe.quality)
+                child_info.products = recipe_prototype:getQualityProducts(recipe)
+                child_info.ingredients = recipe_prototype:getQualityIngredients(recipe, self.with_energy)
                 local row_factor = factor
                 if not ModelCompute.canRunRecipe(recipe) then
                     row_factor = 0

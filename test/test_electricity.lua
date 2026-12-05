@@ -7,6 +7,7 @@ local function checkElectricityDemand()
     for _, solver in ipairs({defines.constant.solvers.default, defines.constant.solvers.matrix}) do
         User.setParameter("solver_selected", solver)
         local model = Model.newModel()
+        model.with_energy = true
         local root, gears = ModelBuilder.addRecipeIntoProductionBlock(model, model.block_root, "iron-gear-wheel", "recipe")
         Model.setFactory(gears, "assembling-machine-1")
         local supply = Model.newBlock(model, {name="steam-engine", type="energy"})
@@ -28,6 +29,11 @@ local function checkElectricityDemand()
         model.parameters.effects.consumption = 0.5
         ModelCompute.update(model)
         near(engine.factory.count_deep, 2 * (75000 * 1.5 + 2500) / 900000)
+        model.with_energy = false
+        ModelCompute.updateNow(model)
+        near(engine.factory.count_deep, 0)
+        near(gears.factory.count_deep, 2)
+        model.with_energy = true
         Model.setFactory(gears, "assembling-machine-2")
         local beacon = Model.addBeacon(gears, "beacon", "normal", 0, 1, 0)
         ModelBuilder.setBeaconModulePriority(beacon, gears, {{name="speed-module", quality="normal", amount=1}})
@@ -38,6 +44,7 @@ end
 
 local function checkFusionGenerator()
     local fusion = Model.newModel()
+    fusion.with_energy = true
     local factory, load = ModelBuilder.addRecipeIntoProductionBlock(fusion, fusion.block_root, "iron-gear-wheel", "recipe")
     Model.setFactory(load, "assembling-machine-1")
     local _, plant = ModelBuilder.addRecipeIntoProductionBlock(fusion, factory, "fusion-generator", "energy")
@@ -81,6 +88,7 @@ end
 
 local function checkTurbineByproduct()
     local mixed = Model.newModel()
+    mixed.with_energy = true
     local plan, consumer = ModelBuilder.addRecipeIntoProductionBlock(mixed, mixed.block_root, "iron-gear-wheel", "recipe")
     Model.setFactory(consumer, "assembling-machine-1")
     local generator = Model.newBlock(mixed, {name="steam-engine", type="energy"})

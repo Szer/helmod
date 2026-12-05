@@ -99,6 +99,14 @@ script.on_nth_tick(1, function()
             assert((power and power.amount or 0) == (sample.expected and 155000 or 0), "power demand")
         end
     end
+    local blank = Model.newModel()
+    blank.with_energy = nil
+    local pasted = Model.newModel()
+    ModelBuilder.copyModel(pasted, assert(Converter.read(Converter.write(blank))))
+    assert(pasted.with_energy == false, "an ambiguous text import uses the upstream default")
+    local battery = Model.newModel()
+    ModelBuilder.copyModel(battery, assert(Converter.read(storage.compat_battery_export)))
+    assert(battery.with_energy == false, "an accumulator input alone cannot identify linked machine demand")
     local generator = assert(Converter.read(storage.compat_generator_export))
     local importedGenerator = Model.newModel()
     importedGenerator.time = generator.time

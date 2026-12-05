@@ -89,7 +89,7 @@ function ModelBuilder.addRecipeIntoProductionBlock(model, block, recipe_name, re
         end
 
 
-        ModelCompute.prepareBlockElements(block)
+        ModelCompute.prepareBlockElements(block, nil, nil, model.with_energy)
         
         block.children[ModelRecipe.id] = ModelRecipe
         
@@ -190,8 +190,8 @@ function ModelBuilder.updateTreeChildDown(model, block, child, with_below)
         ModelBuilder.blockChildRemove(model, parent_block, block)
     end
 
-    ModelCompute.prepareBlockElements(parent_block)
-    ModelCompute.prepareBlockElements(block)
+    ModelCompute.prepareBlockElements(parent_block, nil, nil, model.with_energy)
+    ModelCompute.prepareBlockElements(block, nil, nil, model.with_energy)
     
 end
 
@@ -240,7 +240,7 @@ function ModelBuilder.updateTreeChildUp(model, block, child, with_below)
     -- update index
     table.reindex_list(new_block.children)
 
-    ModelCompute.prepareBlockElements(new_block)
+    ModelCompute.prepareBlockElements(new_block, nil, nil, model.with_energy)
     ---check si le block est independant
     ModelCompute.checkUnlinkedBlock(model, new_block)
 end
@@ -718,6 +718,33 @@ function ModelBuilder.pastModel(into_model, into_block, from_data)
 end
 
 -------------------------------------------------------------------------------
+---An old export can record machine demand in a block's computed electricity input.
+---@param block BlockData
+---@return boolean linked
+---@return boolean intrinsic
+local function exportedPower(block)
+    local demand, intrinsic = false, false
+    for _, child in pairs(block.children or {}) do
+        if Model.isBlock(child) then
+            local linked, consumesPower = exportedPower(child)
+            if linked then return true, false end
+            intrinsic = intrinsic or consumesPower
+        else
+            local prototype = RecipePrototype(child)
+            if prototype:native() == nil then
+                intrinsic = true
+            elseif child.type == defines.mod.recipes.energy.name or prototype.is_customized then
+                for _, ingredient in pairs(prototype:getRawIngredients(child.factory) or {}) do
+                    if ingredient.type == "energy" and ingredient.name == "energy" then intrinsic = true end
+                end
+            end
+            if (child.energy_total or 0) > 0 and child.type ~= defines.mod.recipes.energy.name then demand = true end
+        end
+    end
+    local energy = block.ingredients and block.ingredients.energy
+    return demand and not intrinsic and energy ~= nil and energy.type == "energy", intrinsic
+end
+
 ---Copy model
 ---@param into_model ModelData
 ---@param from_model ModelData
@@ -729,6 +756,8 @@ function ModelBuilder.copyModel(into_model, from_model)
         into_model.block_root.name = from_model.block_root.name
         into_model.block_root.type = from_model.block_root.type
         into_model.group = from_model.group
+        into_model.with_energy = from_model.with_energy
+        if into_model.with_energy == nil then into_model.with_energy = exportedPower(from_model.block_root) end
         ModelBuilder.copyBlock(into_model, into_model.block_root, from_model.block_root)
     end
 end

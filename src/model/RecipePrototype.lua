@@ -17,7 +17,6 @@ local ProductYield = require "model.recipe.ProductYield"
 ---@field is_customized boolean
 ---@field has_quality_limit boolean
 ---@field quality_min LuaQualityPrototype
----@field planned_recipe RecipeData?
 RecipePrototype = newclass(Prototype, function(base, object, object_type)
     base.classname = "HMRecipePrototype"
     base.is_voider = nil
@@ -31,9 +30,6 @@ RecipePrototype = newclass(Prototype, function(base, object, object_type)
             base.object_name = object
             base.lua_type = object_type
         elseif object.name ~= nil then
-            if type(object) == "table" and object.object_name == nil and object.factory ~= nil then
-                base.planned_recipe = object
-            end
             base.object_name = object.name
             base.lua_type = object_type or object.type
         end
@@ -436,10 +432,11 @@ end
 
 -------------------------------------------------------------------------------
 ---Return products array of Prototype
----@param factory table
----@param quality string
+---@param recipe RecipeData
 ---@return table
-function RecipePrototype:getQualityProducts(factory, quality)
+function RecipePrototype:getQualityProducts(recipe)
+    local factory = recipe.factory
+    local quality = recipe.quality
     if self.lua_type == "orbit" then
         if self.lua_prototype == nil then
             return {}
@@ -519,12 +516,24 @@ end
 
 -------------------------------------------------------------------------------
 ---Return ingredients array of Prototype
----@param factory table
----@param quality string
+---@param recipe RecipeData
+---@param with_energy? boolean
 ---@return table
-function RecipePrototype:getQualityIngredients(factory, quality)
+function RecipePrototype:getQualityIngredients(recipe, with_energy)
+    local factory = recipe.factory
+    local quality = recipe.quality
+    local ingredients = self:getIngredients(factory)
+    if with_energy and recipe.type ~= defines.mod.recipes.energy.name then
+        local electricity = Electricity.ingredient(recipe.energy_total, recipe.base_time)
+        if electricity then
+            -- Custom recipes can share their ingredient list across sheets.
+            local copy = {}
+            for key, ingredient in pairs(ingredients) do copy[key] = ingredient end
+            table.insert(copy, electricity)
+            ingredients = copy
+        end
+    end
     if self.lua_type == "orbit" then
-        local ingredients = self:getIngredients(factory)
         if ingredients[1] ~= nil then
             ingredients[1].quality = quality or "normal"
         end
@@ -535,8 +544,7 @@ function RecipePrototype:getQualityIngredients(factory, quality)
         end
         return ingredients
     end
-    local raw_ingredients = self:getIngredients(factory)
-    for _, raw_ingredient in pairs(raw_ingredients) do
+    for _, raw_ingredient in pairs(ingredients) do
         if raw_ingredient.type == "item" then
             if self.is_support_fuel_quality == true and raw_ingredient.burnt == true then
                 raw_ingredient.quality = factory.fuel_quality or "normal"
@@ -549,7 +557,7 @@ function RecipePrototype:getQualityIngredients(factory, quality)
             end
         end
     end
-    return raw_ingredients
+    return ingredients
 end
 
 -------------------------------------------------------------------------------
@@ -752,27 +760,9 @@ end
 
 -------------------------------------------------------------------------------
 ---Return ingredients array of Prototype
----@param factory table
----@return table
-function RecipePrototype:getIngredients(factory)
-    local ingredients = self:getProcessIngredients(factory)
-    local recipe = self.planned_recipe
-    if recipe ~= nil and factory == recipe.factory and recipe.type ~= defines.mod.recipes.energy.name then
-        local electricity = Electricity.ingredient(recipe.energy_total, recipe.base_time)
-        if electricity ~= nil then
-            -- Custom recipes can share their ingredient list across multiple plans.
-            local with_electricity = {}
-            for key, ingredient in pairs(ingredients) do with_electricity[key] = ingredient end
-            table.insert(with_electricity, electricity)
-            return with_electricity
-        end
-    end
-    return ingredients
-end
-
 ---@param factory table?
 ---@return table
-function RecipePrototype:getProcessIngredients(factory)
+function RecipePrototype:getIngredients(factory)
     local raw_ingredients = self:getRawIngredients(factory)
     if self.lua_prototype ~= nil and factory ~= nil then
         local factory_prototype = EntityPrototype(factory)

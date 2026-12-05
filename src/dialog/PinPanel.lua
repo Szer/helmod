@@ -213,7 +213,7 @@ function PinPanel:addProductionBlockRow(gui_table, model, block, recipe)
         ---products
         local cell_products = GuiElement.add(gui_table, GuiTable("products", recipe.id):column(3))
         cell_products.style.horizontally_stretchable = false
-        local lua_products = recipe_prototype:getQualityProducts(recipe.factory, recipe.quality)
+        local lua_products = recipe_prototype:getQualityProducts(recipe)
         if lua_products ~= nil then
             local hidden_products = {}
 			local show_hidden_pinned_products = User.getParameter("show_hidden_pinned_products")
@@ -260,7 +260,7 @@ function PinPanel:addProductionBlockRow(gui_table, model, block, recipe)
         ---ingredients
         local cell_ingredients = GuiElement.add(gui_table, GuiTable("ingredients", recipe.id):column(3))
         cell_ingredients.style.horizontally_stretchable = false
-        local lua_ingredients = GuiElement.visibleIngredients(recipe_prototype:getQualityIngredients(recipe.factory, recipe.quality))
+        local lua_ingredients = GuiElement.visibleIngredients(recipe_prototype:getQualityIngredients(recipe, model.with_energy))
         if lua_ingredients ~= nil then
             local hidden_products = {}
 			local show_hidden_pinned_ingredients = User.getParameter("show_hidden_pinned_ingredients")
@@ -350,9 +350,9 @@ function PinPanel:onEvent(event)
         end
         if event.shift then
             local always_show = event.button == 4
-            Player.setSmartToolRecipeDisplayPanel(children[event.item1], event.item2, index, always_show)
+            Player.setSmartToolRecipeDisplayPanel(children[event.item1], event.item2, index, always_show, model.with_energy)
         else
-            Player.setSmartToolRecipeConstantCombinator(children[event.item1], event.item2, index)
+            Player.setSmartToolRecipeConstantCombinator(children[event.item1], event.item2, index, model.with_energy)
         end
     end
 

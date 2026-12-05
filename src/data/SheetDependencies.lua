@@ -1,6 +1,7 @@
 local Dependencies = {}
 
 ---@class SheetEnvironment
+---@field with_energy boolean
 ---@field time number
 ---@field parameters ParametersData
 ---@field force uint
@@ -38,7 +39,7 @@ function Dependencies.capture(model, scope)
     ---@type SheetContext
     local ctx = {
         environment={
-            time=model.time, parameters=model.parameters, force=force.index,
+            with_energy=model.with_energy, time=model.time, parameters=model.parameters, force=force.index,
             default_factory_level=User.getPreferenceSetting("default_factory_level"),
             solver=User.getParameter("solver_selected"), one=User.getPreferenceSetting("one_block_factor_enable"),
             mining=force.mining_drill_productivity_bonus, lab=force.laboratory_speed_modifier,

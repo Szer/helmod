@@ -138,6 +138,12 @@ local function checkIndependentWork()
     ModelCompute.update(sheet)
     checkEdit()
     assert(not solved[other.id], "a new dependency in one block invalidated an unrelated block")
+    for _, enabled in ipairs({true, false}) do
+        sheet.with_energy = enabled
+        ModelCompute.update(sheet)
+        checkEdit()
+        assert(solved[edited.id] and solved[other.id], "a sheet electricity edit must invalidate both power balances")
+    end
     ModelCompute.solveUnit, ModelCompute.prepareRecipeFactory = solve, prepare
 end
 

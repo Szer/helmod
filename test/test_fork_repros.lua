@@ -117,7 +117,7 @@ local function checkZeroFlows(player)
         assert(not Player.getLastError())
     end
     local function marked(element, kind)
-        local icons = element.mask_infos
+        local icons = element.mask_contrain
         return icons and icons[GuiElement.getSprite(defines.sprite_info[kind])] ~= nil
     end
     for _, quality in ipairs({"uncommon", "rare", "epic"}) do
@@ -303,6 +303,8 @@ local function checkToolbarScroll(player)
         exercised[action:match("^[^=]+")] = true
     end
     for _, enabled in ipairs({true, false}) do
+        press(BlockToolbar.action.electricity .. target)
+        assert(model.with_energy == enabled)
         press("display-count-deep" .. target)
         assert(User.getParameter("display_count_deep") == enabled)
         press("change-logistic")
@@ -536,6 +538,12 @@ return function(case)
             local block, recipe = ModelBuilder.addRecipeIntoProductionBlock(sheet, sheet.block_root, "iron-gear-wheel", "recipe")
             Model.setFactory(recipe, "assembling-machine-1")
             ModelCompute.update(sheet)
+            openBlock(sheet, block)
+            assert(sheet.with_energy == false and block.ingredients.energy == nil)
+            for _, enabled in ipairs({true, false, true}) do
+                click(player, BlockToolbar.action.electricity)
+                assert(sheet.with_energy == enabled and (block.ingredients.energy ~= nil) == enabled)
+            end
             local demand = block.ingredients.energy.amount
             assert(demand > 0)
             assert(User.getPreferenceSetting("show_electricity_inputs") == false)
@@ -594,7 +602,7 @@ return function(case)
                 click(player, "HMRecipeCustomization=recipe-select")
                 local prototype = RecipePrototype(saved)
                 assert(next(prototype:getAllowedMachines()), "expected a crafting machine")
-                local ingredients = prototype:getQualityIngredients(nil, "normal")
+                local ingredients = prototype:getQualityIngredients({quality="normal"})
                 if case == "custom-recipe-quality" then
                     assert(#ingredients == 1 and ingredients[1].quality == "normal")
                 else
@@ -613,7 +621,7 @@ return function(case)
                     click(player, "HMRecipeCustomization=recipe-save")
                     assert(Player.getCustomizedRecipe(name).categories[1] == "chemistry")
                 end
-                assert(#prototype:getQualityProducts(nil, "normal") > 0)
+                assert(#prototype:getQualityProducts({quality="normal"}) > 0)
             elseif case == "empty-ingredient-search" then
                 checkIngredientSearch(player)
             elseif case == "blank-selector-rule" then

@@ -177,7 +177,7 @@ end
 
 local function marked(panel, material, quality)
  local plus = GuiElement.getSprite(defines.sprite_info.master)
- local icons = input(panel, material, quality).mask_infos
+ local icons = input(panel, material, quality).mask_contrain
  return icons ~= nil and icons[plus] ~= nil
 end
 

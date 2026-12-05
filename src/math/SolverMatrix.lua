@@ -4,6 +4,7 @@ local RowFlows = require "math.balance.RowFlows"
 -------------------------------------------------------------------------------
 ---Description of the module.
 ---@class SolverMatrix
+---@field with_energy? boolean
 SolverMatrix = newclass(function(base)
 end)
 
@@ -311,8 +312,8 @@ function SolverMatrix:get_block_matrix(block, parameters, factories_prepared)
                     child_factory_count = 0
                 end
 
-                child_products = recipe_prototype:getQualityProducts(recipe.factory, recipe.quality)
-                child_ingredients = recipe_prototype:getQualityIngredients(recipe.factory, recipe.quality)
+                child_products = recipe_prototype:getQualityProducts(recipe)
+                child_ingredients = recipe_prototype:getQualityIngredients(recipe, self.with_energy)
             end
 
             

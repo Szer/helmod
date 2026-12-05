@@ -599,6 +599,19 @@ return function(case)
                     assert(#ingredients == 1 and ingredients[1].quality == "normal")
                 else
                     assert(#ingredients == 0)
+                    local editor = player.gui.screen.HMRecipeCustomization
+                    local picker = assert(find(editor, "recipe-category", "drop-down"))
+                    for index, category in ipairs(picker.items) do
+                        if category == "chemistry" then picker.selected_index = index end
+                    end
+                    EventController.onGuiClick{player_index=player.index, element=picker}
+                    local machines = {}
+                    for _, button in pairs(assert(find(editor, "crafting-table")).children) do
+                        machines[button.elem_value] = true
+                    end
+                    assert(machines["chemical-plant"] and not machines["assembling-machine-1"], "preview the unsaved category")
+                    click(player, "HMRecipeCustomization=recipe-save")
+                    assert(Player.getCustomizedRecipe(name).categories[1] == "chemistry")
                 end
                 assert(#prototype:getQualityProducts(nil, "normal") > 0)
             elseif case == "empty-ingredient-search" then

@@ -111,7 +111,7 @@ function RecipeCustomization:updateCreateRecipe(event)
     if current_recipe.type == defines.mod.recipes.recipe.name then
         -- recipe category
         GuiElement.add(create_table, GuiLabel("label-category"):caption({ "helmod_recipe-customization-panel.recipe-category" }))
-        local recipe_category = current_recipe.category or defines.mod.recipe_customized_category
+        local recipe_category = current_recipe.categories and current_recipe.categories[1] or defines.mod.recipe_customized_category
         local recipe_categories = Player.getRecipeCategories()
         local items = {}
         for _, item in pairs(recipe_categories) do
@@ -236,7 +236,7 @@ function RecipeCustomization:onEvent(event)
         local value = event.element.items[index]
         current_recipe.type = value
         if current_recipe.type ~= defines.mod.recipes.recipe.name then
-            current_recipe.category = nil
+            current_recipe.categories = {defines.mod.recipe_customized_category}
         end
         Player.setCustomizedRecipe(current_recipe)
         ModelCompute.update(model)
@@ -285,9 +285,9 @@ function RecipeCustomization:onEvent(event)
         local index = event.element.selected_index
         local value = event.element.items[index]
         if value == "" then
-            value = nil
+            value = defines.mod.recipe_customized_category
         end
-        current_recipe.category = value
+        current_recipe.categories = {value}
         Controller:send("on_gui_update", event)
     end
 end

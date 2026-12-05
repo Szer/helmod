@@ -58,6 +58,7 @@ jobs:
       - name: Run engine and regression tests
         run: |
           engine="$RUNNER_TEMP/tools/factorio"
+          ci/test-plan-compat.sh "$engine"
           ci/fetch-repros.sh "$RUNNER_TEMP/repros"
           for mode in integration base-only timing; do
             flags=()

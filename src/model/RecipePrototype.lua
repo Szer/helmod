@@ -1,3 +1,4 @@
+local CustomRecipeCategories = require "model.recipe.CustomRecipeCategories"
 local EntityType = require "model.EntityType"
 local FixedRecipe = require "model.recipe.FixedRecipe"
 local Electricity = require "model.energy.Electricity"
@@ -39,7 +40,11 @@ RecipePrototype = newclass(Prototype, function(base, object, object_type)
         if base.lua_type == nil or base.lua_type == defines.mod.recipes.recipe.name then
             local recipe = nil
             if base.is_customized then
-                recipe = Player.getCustomizedRecipe(base.object_name)
+                if type(object) == "table" and object.object_name == nil and object.factory == nil and object.ingredients ~= nil then
+                    recipe = table.deepcopy(object)
+                else
+                    recipe = Player.getCustomizedRecipe(base.object_name)
+                end
             else
                 recipe = Player.getRecipe(base.object_name)
             end
@@ -311,7 +316,7 @@ function RecipePrototype:getAllCategories()
     if self.lua_prototype ~= nil then
         if self.lua_prototype.type == "recipe" then
             if self.is_customized then
-                return {self.lua_prototype.category or defines.mod.recipe_customized_category}
+                return CustomRecipeCategories.read(self.lua_prototype, defines.mod.recipe_customized_category)
             end
             return self.lua_prototype.categories
         else

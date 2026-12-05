@@ -1,3 +1,4 @@
+local Generator = require "model.energy.Generator"
 local BoilerInlet = require "model.energy.BoilerInlet"
 local EntityType = require "model.EntityType"
 local FusionReactor = require "model.energy.FusionReactor"
@@ -208,6 +209,10 @@ end
 ---@see https://wiki.factorio.com/Tutorial:Applied_power_math
 ---@return number --default 0
 function EntityPrototype:getEnergyProduction()
+  if self:getType() == EntityType.generator then
+    local _, power = self:getGeneratorRates()
+    return power
+  end
   if self:getType() == EntityType.fusionGenerator then return self:getFusionGeneratorRates().power end
   if self.lua_prototype ~= nil then
     local energy_prototype = self:getElectricEnergySource()
@@ -222,26 +227,7 @@ function EntityPrototype:getEnergyProduction()
         production = self:getMaxPowerOutput() * 60
       end
       
-      if self.lua_prototype.type == "generator" then
-        local effectivity = self:getEffectivity()
-        local fluid_fuel = self:getFluidFuelPrototype()
-        if fluid_fuel ~= nil then
-          local consumption = self:getFluidConsumption()
-          local fuel_value
-          if self:getBurnsFluid() == true then
-            ---Fluid burning generator
-            fuel_value = fluid_fuel:getFuelValue()
-          else
-            ---Steam engine
-            local maximum_temperature = self:getMaximumTemperature()
-            fuel_value = self:getTemperatureEnergy(fluid_fuel, maximum_temperature)
-          end
-          return consumption * fuel_value * effectivity
-        end
-        return production * effectivity
-      else
-        return production
-      end
+      return production
     elseif self.lua_prototype.type == "reactor" then
       local max_energy_usage = self:getMaxEnergyUsage()
       local effectivity = 1
@@ -514,6 +500,37 @@ function EntityPrototype:getFluidFuelPrototypes()
   return {}
 end
 
+---@return number flow Fluid units consumed per second at full electrical load.
+---@return number power Watts delivered.
+function EntityPrototype:getGeneratorRates()
+  local fuel = self:getFluidFuelPrototype()
+  if fuel == nil or fuel:native() == nil then return 0, 0 end
+  local energy = fuel:getFuelValue()
+  if not self:getBurnsFluid() then
+    energy = self:getTemperatureEnergy(fuel, self:getMaximumTemperature())
+  end
+  return Generator.fullLoad(self:getFluidUsage(), self:getMaxPowerOutput() * 60, energy * self:getEffectivity(),
+      self.lua_prototype.scale_fluid_usage, self.lua_prototype.destroy_non_fuel_fluid)
+end
+
+---@return SpentFluidSpecification?
+function EntityPrototype:getSpentFluid()
+  if self:getType() ~= EntityType.generator or not self:getFluidboxPrototype("output") then return nil end
+  if self.lua_prototype.spent_fluid then return self.lua_prototype.spent_fluid end
+  local fuel = self:getFluidFuelPrototype()
+  local fluid = fuel and fuel:native()
+  return fluid and fluid.spent_fluid
+end
+
+---@return GeneratorFluidProduct? Return per unit of input fluid.
+function EntityPrototype:getGeneratorFluidProduct()
+  local spent = self:getSpentFluid()
+  if not spent or spent.amount <= 0 then return nil end
+  local output = prototypes.fluid[spent.name]
+  return {name=spent.name, type="fluid", amount=spent.amount,
+      temperature=math.max(output.default_temperature, spent.temperature)}
+end
+
 -------------------------------------------------------------------------------
 ---Return fluid consumption
 ---@return number --default 0
@@ -521,33 +538,9 @@ function EntityPrototype:getFluidConsumption()
   if self.lua_prototype ~= nil then
     local energy_type = self:getEnergyTypeInput()
 
-    if self.lua_prototype.type == "generator" then
-
-      local fluid_fuel = self:getFluidFuelPrototype()
-      if fluid_fuel == nil then
-        return 0
-      end
-
-      local max_fluid_usage = self:getFluidUsage()
-      local max_energy_production = self:getMaxPowerOutput() * 60
-
-      local fuel_value
-      if self:getBurnsFluid() == true then
-        ---Fluid burning generator
-        fuel_value = fluid_fuel:getFuelValue()
-      else
-        ---Steam engine
-        local maximum_temperature = self:getMaximumTemperature()
-        fuel_value = self:getTemperatureEnergy(fluid_fuel, maximum_temperature)
-      end
-
-      ---Generators will only consume as much fluid as they need for max power output
-      ---This is capped at max fluid usage
-      ---Power output may be less than max if input fluid fuel value is very low
-      local effectivity = self:getEffectivity()
-      local consumption = max_energy_production / fuel_value / effectivity
-      return math.min(max_fluid_usage, consumption)
-
+    if self.lua_prototype.type == EntityType.generator then
+      local flow = self:getGeneratorRates()
+      return flow
     elseif energy_type == "fluid" then
       local fluid_fuel = self:getFluidFuelPrototype()
       if fluid_fuel == nil then

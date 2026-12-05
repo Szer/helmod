@@ -1,3 +1,4 @@
+local GeneratorTargets = require "data.GeneratorTargets"
 local MaterialBalance = require "math.balance.MaterialBalance"
 local MatrixSupplies = require "model.MatrixSupplies"
 local DefaultObjective = require "math.balance.DefaultObjective"
@@ -796,6 +797,10 @@ function ModelCompute.prepareBlockElements(block, inlets, plasmaKeys)
                     block_ingredient.state = 0
                 end
             end
+        end
+        if block.restore_generator_targets then
+            GeneratorTargets.restore(block, block_products, block_ingredients)
+            block.restore_generator_targets = nil
         end
         block.products = block_products
         block.ingredients = block_ingredients

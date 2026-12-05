@@ -583,7 +583,7 @@ function RecipePrototype:getEnergyProducts(factory)
             prototype = EntityPrototype(self.lua_prototype.name)
         end
         local prototype_type = prototype:getType()
-        if prototype_type == "solar-panel" or prototype_type == "electric-energy-interface" then
+        if prototype_type == "solar-panel" or prototype_type == "electric-energy-interface" or prototype_type == "burner-generator" then
             local amount = prototype:getEnergyProduction()
             if amount > 0 then
                 local product = { name = "energy", type = "energy", amount = amount }
@@ -606,10 +606,14 @@ function RecipePrototype:getEnergyProducts(factory)
 
             local product = { name = "energy", type = "energy", amount = amount }
             table.insert(products, product)
-        elseif prototype_type == "generator" or prototype_type == "burner-generator" then
-            local amount = prototype:getEnergyProduction()
-            local product = { name = "energy", type = "energy", amount = amount }
-            table.insert(products, product)
+        elseif prototype_type == EntityType.generator then
+            local flow, power = prototype:getGeneratorRates()
+            table.insert(products, {name="energy", type="energy", amount=power})
+            local returned = prototype:getGeneratorFluidProduct()
+            if returned then
+                returned.amount = flow * returned.amount
+                table.insert(products, returned)
+            end
         elseif prototype_type == "reactor" then
             local amount = prototype:getEnergyProduction()
             local product = { name = "steam-heat", type = "energy", amount = amount }

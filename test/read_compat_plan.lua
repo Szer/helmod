@@ -1,3 +1,5 @@
+local checkGenerator = require "test_generator_spent_fluid"
+
 local function checkSheet(sheet)
     ModelCompute.updateNow(sheet)
     local block = sheet.block_root
@@ -87,6 +89,10 @@ script.on_nth_tick(1, function()
     importedModules.time = modules.time
     ModelBuilder.copyModel(importedModules, modules)
     checkSheetTools(importedModules)
-    log("PLAN COMPATIBILITY PASSED")
+    local generator = assert(Converter.read(storage.compat_generator_export))
+    local importedGenerator = Model.newModel()
+    importedGenerator.time = generator.time
+    ModelBuilder.copyModel(importedGenerator, generator)
+    checkGenerator(storage.models[storage.compat_generator_id], importedGenerator)
     script.on_nth_tick(1, nil)
 end)

@@ -1,3 +1,4 @@
+local FluidFlow = require "data.FluidFlow"
 local FusionSupply = {}
 
 ---@class PlasmaSource
@@ -17,18 +18,15 @@ function FusionSupply.collect(block, keys)
     local outputs = {}
     if not next(keys) then return outputs end
     for key in pairs(keys) do outputs[key] = {sources={}, temperatures={}} end
-    for _, child in pairs(block.children) do
-        local products = child.products
-        if child.class ~= "Block" then products = RecipePrototype(child):getQualityProducts(child) end
-        for _, product in pairs(products) do
+    FluidFlow.each(block, {
+        product = function(child, product)
             local output = outputs[product.name]
-            if output and product.type == "fluid" and Product(product):getTableKey() == product.name then
-                local temperature = product.fusion_temperature or Player.getFluidPrototype(product.name).default_temperature
-                output.temperatures[temperature] = true
-                table.insert(output.sources, {child=child, product=product, temperature=temperature})
-            end
-        end
-    end
+            if not output or Product(product):getTableKey() ~= product.name then return end
+            local temperature = product.fusion_temperature or Player.getFluidPrototype(product.name).default_temperature
+            output.temperatures[temperature] = true
+            table.insert(output.sources, {child=child, product=product, temperature=temperature})
+        end,
+    })
     return outputs
 end
 
@@ -40,9 +38,7 @@ function FusionSupply.publish(block, outputs)
         for _, source in ipairs(output.sources) do
             local child = source.child
             if child.count and child.count > 0 then
-                local amount
-                if child.class == "Block" then amount = source.product.amount * child.count
-                else amount = Product(source.product):countProduct(child) end
+                local amount = FluidFlow.produced(child, source.product)
                 volume = volume + amount
                 heat = heat + amount * source.temperature
             end

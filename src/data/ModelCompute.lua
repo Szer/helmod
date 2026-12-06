@@ -251,14 +251,17 @@ end
 ---@param modules table<string, ModuleSummary>
 ---@param module ModuleData|ModuleSummary
 ---@param amount number
----@param factor number
-local function addModuleCount(modules, module, amount, factor)
+---@param deepAmount number
+local function addModuleCount(modules, module, amount, deepAmount)
     local key = Model.getQualityElementKey(module)
-    local count = (modules[key] and modules[key].count or 0) + amount
-    modules[key] = {
-        name=module.name, quality=module.quality, type="item",
-        count=count, count_limit=count, count_deep=count * factor
-    }
+    local entry = modules[key]
+    if not entry then
+        entry = {name=module.name, quality=module.quality, type="item", count=0, count_limit=0, count_deep=0}
+        modules[key] = entry
+    end
+    entry.count = entry.count + amount
+    entry.count_limit = entry.count
+    entry.count_deep = entry.count_deep + deepAmount
 end
 
 -------------------------------------------------------------------------------
@@ -299,7 +302,8 @@ function ModelCompute.createSummaryMachine(block, summary_name, section, factory
     ---summary factory module
     if factory.modules ~= nil then
         for _, module in pairs(factory.modules) do
-            addModuleCount(summary.modules, module, module.amount * factory_ceil, block.count_deep)
+            local amount = module.amount * factory_ceil
+            addModuleCount(summary.modules, module, amount, amount * block.count_deep)
         end
     end
 end
@@ -363,7 +367,7 @@ function ModelCompute.finalizeBlock(block, factor)
                     ModelCompute.createSummaryBeacon(block, beacon, true)
                 end
                 for _, module in pairs(child.summary_global.modules) do
-                    addModuleCount(block.summary_global.modules, module, module.count, block.count_deep)
+                    addModuleCount(block.summary_global.modules, module, module.count, module.count_deep)
                 end
                 if child.products ~= nil then
                     for key, lua_product in pairs(child.products) do

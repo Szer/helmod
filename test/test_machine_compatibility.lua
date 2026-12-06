@@ -5,6 +5,13 @@ local function offers(row, name)
     return false
 end
 
+local function addNested(model, parent, row)
+    local nested = Model.newBlock(model, row)
+    nested.index, nested.parent_id = table_size(parent.children), parent.id
+    model.blocks[nested.id], parent.children[nested.id] = nested, nested
+    return nested
+end
+
 local function checkModuleSummary()
     local model = Model.newModel()
     local root, row = ModelBuilder.addRecipeIntoProductionBlock(model, model.block_root, "iron-gear-wheel", "recipe")
@@ -21,6 +28,18 @@ local function checkModuleSummary()
             assert(count.count == 6 and count.count_limit == 6 and count.count_deep == 6 * factor, "module totals")
         end
     end
+    local preference = User.getPreferenceSetting("one_block_factor_enable")
+    User.setPreference("one_block_factor_enable", nil, false)
+    local nested = addNested(model, root, row)
+    local inner = table.deepcopy(row)
+    inner.id, nested.count = "nested-gear", 3
+    nested.children[inner.id] = inner
+    ModelCompute.finalizeBlock(root, 1)
+    User.setPreference("one_block_factor_enable", nil, preference)
+    local key = Model.getQualityElementKey(module)
+    assert(nested.summary_global.modules[key].count_deep == 18)
+    assert(root.summary.modules[key].count_deep == 6 and root.summary_global.modules[key].count_deep == 24,
+        "combine direct and repeated child modules")
 end
 
 return function()
@@ -74,9 +93,7 @@ return function()
     check(gear.factory.name == original, "bulk assignment across incompatible categories")
 
     local _, other = ModelBuilder.addRecipeIntoProductionBlock(model, root, "copper-plate", "orbit")
-    local nested = Model.newBlock(model, cargo)
-    nested.index, nested.parent_id = table_size(root.children), root.id
-    model.blocks[nested.id], root.children[nested.id] = nested, nested
+    local nested = addNested(model, root, cargo)
     local _, inner = ModelBuilder.addRecipeIntoProductionBlock(model, nested, "steel-plate", "orbit")
     assert(Model.setFactory(cargo, "orbit-test-burner", "rare", "uranium-fuel-cell", "uncommon"))
     ModelBuilder.setFactoryBlock(root, cargo)

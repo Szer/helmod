@@ -27,6 +27,21 @@ function ProductionScroll.clearRowCells(list, block)
 	end
 end
 
+---@param list LuaGuiElement
+---@param side ConstraintSide
+---@param child_id string
+---@return LuaGuiElement
+function ProductionScroll.addRowScroll(list, side, child_id)
+	local scroll = GuiScroll(side, child_id)
+	local existing = list[scroll:getName()]
+	if existing == nil then return GuiElement.add(list, scroll) end
+	-- Move the retained pane to its place in the rebuilt row without resetting its scroll position.
+	local slot = GuiElement.add(list, GuiEmptyWidget())
+	list.swap_children(existing.get_index_in_parent(), slot.get_index_in_parent())
+	slot.destroy()
+	return existing
+end
+
 ---Rebuild a single visible row in place, retaining the two ingredient/product panes.
 ---@param list LuaGuiElement
 ---@param first integer

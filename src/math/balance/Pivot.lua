@@ -54,7 +54,7 @@ end
 ---@param row PivotRow
 ---@param column PivotColumn
 ---@return T
-local function apply(solver, matrix, row, column)
+function Pivot.apply(solver, matrix, row, column)
     return solver:pivot(matrix, row.row, column.column, true)
 end
 
@@ -68,7 +68,7 @@ function Pivot.solve(solver, matrix, limit)
         local choice = nextPivot(matrix)
         if choice.kind == "finished" then return matrix end
         if choice.kind == "blocked" then return nil end
-        matrix = apply(solver, matrix, choice.row, choice.column)
+        matrix = Pivot.apply(solver, matrix, choice.row, choice.column)
     end
     return nil
 end

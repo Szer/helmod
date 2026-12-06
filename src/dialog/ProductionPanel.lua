@@ -1379,21 +1379,6 @@ function ProductionPanel:addTableHeader(itable, block)
 	end
 end
 
----@param list LuaGuiElement
----@param side ConstraintSide
----@param child_id string
----@return LuaGuiElement
-local function addRowScroll(list, side, child_id)
-	local scroll = GuiScroll(side, child_id)
-	local existing = list[scroll:getName()]
-	if existing == nil then return GuiElement.add(list, scroll) end
-	-- Move the retained pane to its place in the rebuilt row without resetting its scroll position.
-	local slot = GuiElement.add(list, GuiEmptyWidget())
-	list.swap_children(existing.get_index_in_parent(), slot.get_index_in_parent())
-	slot.destroy()
-	return existing
-end
-
 local maximal_height = 93*3/1.25 + 4 -- for scale 125%
 
 -------------------------------------------------------------------------------
@@ -1551,7 +1536,7 @@ function ProductionPanel:addTableRowRecipe(gui_table, model, block, recipe)
 			local skip_hidden_products = showAll or show_hidden_recipe_products == recipe.id
 
 			local display_product_cols = User.getPreferenceSetting("display_product_cols")
-			local cell_scroll = addRowScroll(gui_table, ConstraintView.side.products, recipe.id)
+			local cell_scroll = ProductionScroll.addRowScroll(gui_table, ConstraintView.side.products, recipe.id)
 			cell_scroll.style.maximal_height = maximal_height
 			cell_scroll.horizontal_scroll_policy = "never"
 			local cell_products = GuiElement.add(cell_scroll, GuiTable(ConstraintView.side.products, recipe.id):column(display_product_cols):style("helmod_table_list"))
@@ -1621,7 +1606,7 @@ function ProductionPanel:addTableRowRecipe(gui_table, model, block, recipe)
 			local skip_hidden_products = showAll or show_hidden_recipe_ingredients == recipe.id
 
 			local display_ingredient_cols = User.getPreferenceSetting("display_ingredient_cols")
-			local cell_scroll = addRowScroll(gui_table, ConstraintView.side.ingredients, recipe.id)
+			local cell_scroll = ProductionScroll.addRowScroll(gui_table, ConstraintView.side.ingredients, recipe.id)
 			cell_scroll.style.maximal_height = maximal_height
 			cell_scroll.horizontal_scroll_policy = "never"
 			local cell_ingredients = GuiElement.add(cell_scroll, GuiTable(ConstraintView.side.ingredients, recipe.id):column(display_ingredient_cols):style("helmod_table_list"))
@@ -1760,7 +1745,7 @@ function ProductionPanel:addTableRowBlock(gui_table, model, parent, block)
 		if order == "products" then
 			---products
 			local display_product_cols = User.getPreferenceSetting("display_product_cols")
-			local cell_scroll = addRowScroll(gui_table, ConstraintView.side.products, block.id)
+			local cell_scroll = ProductionScroll.addRowScroll(gui_table, ConstraintView.side.products, block.id)
 			cell_scroll.style.maximal_height = maximal_height
 			cell_scroll.horizontal_scroll_policy = "never"
 			local cell_products = GuiElement.add(cell_scroll, GuiTable(ConstraintView.side.products, block.id):column(display_product_cols):style("helmod_table_list"))
@@ -1853,7 +1838,7 @@ function ProductionPanel:addTableRowBlock(gui_table, model, parent, block)
 			local hidden_ingredients = {}
 
 			local display_ingredient_cols = User.getPreferenceSetting("display_ingredient_cols")
-			local cell_scroll = addRowScroll(gui_table, ConstraintView.side.ingredients, block.id)
+			local cell_scroll = ProductionScroll.addRowScroll(gui_table, ConstraintView.side.ingredients, block.id)
 			cell_scroll.style.maximal_height = maximal_height
 			cell_scroll.horizontal_scroll_policy = "never"
 			local cell_ingredients = GuiElement.add(cell_scroll, GuiTable(ConstraintView.side.ingredients, block.id):column(display_ingredient_cols))

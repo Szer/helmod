@@ -9,6 +9,7 @@ local recycling = require "test_recycling_balance"
 local check_cracking = require "test_cracking"
 local check_balance_pivot = require "test_balance_pivot"
 local checkSimplexArithmetic = require "test_simplex_arithmetic"
+local checkSmartPipette = require "test_smart_pipette"
 local Orbit = require "model.Orbit"
 local function near(actual, expected, label)
     assert(math.abs(actual - expected) < 1e-8, label .. ": expected " .. expected .. ", got " .. tostring(actual))
@@ -236,6 +237,7 @@ local function check(background)
     check_nested()
     check_balance_pivot()
     checkSimplexArithmetic()
+    checkSmartPipette()
     log("ORBIT TESTS PASSED")
 end
 

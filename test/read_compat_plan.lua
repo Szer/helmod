@@ -58,6 +58,16 @@ end
 script.on_nth_tick(1, function()
     Player.set{name="Test", index=1, force=game.forces.player, mod_settings=settings.global, admin=true}
     checkSheet(storage.models[storage.compat_sheet])
+    local stale = Model.newModel()
+    ModelBuilder.copyModel(stale, assert(Converter.read(storage.compat_stale_export)))
+    for _, sheet in ipairs({storage.models[storage.compat_stale_id], stale}) do
+        ModelCompute.updateNow(sheet)
+        local block = sheet.block_root
+        local gear = Model.firstChild(block.children)
+        assert(gear.factory.name ~= "chemical-plant" and gear.factory.quality == "uncommon", "repair stale gear machine")
+        assert(block.products["iron-gear-wheel"].input == 3 and block.products["iron-gear-wheel"].amount == 3)
+        assert(block.ingredients["iron-plate"].amount == 6)
+    end
     local exported = assert(Converter.read(storage.compat_export))
     local imported = Model.newModel()
     imported.time = exported.time

@@ -26,6 +26,15 @@ script.on_init(function()
     root.products["iron-gear-wheel"].input = 2
     ModelCompute.update(standard)
     storage.compat_standard = Converter.write(standard)
+    local stale = Model.newModel()
+    local block, part = ModelBuilder.addRecipeIntoProductionBlock(stale, stale.block_root, "iron-gear-wheel", "recipe")
+    ModelCompute.update(stale)
+    block.products["iron-gear-wheel"].input = 3
+    ModelCompute.update(stale)
+    part.factory.name, part.factory.quality = "chemical-plant", "uncommon"
+    storage.compat_stale_id = stale.id
+    storage.compat_stale_export = Converter.write(stale)
+
     storage.compat_power = {}
     local function powerSheet(setting, expected)
         local power = Model.newModel()

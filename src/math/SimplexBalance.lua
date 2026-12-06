@@ -53,7 +53,7 @@ local function addColumns(matrix, source)
 end
 
 -- If exact balance is infeasible or degenerates, keep the ordinary surplus solution.
----@param solver SolverMatrixSimplex|SolverLinkedMatrixSimplex
+---@param solver SimplexSolver
 ---@param prepared Matrix
 ---@param source Matrix
 ---@return Matrix?
@@ -63,7 +63,7 @@ function Balance.try(solver, prepared, source)
     return Pivot.solve(solver, matrix, 4 * (#matrix.columns + #matrix.rows))
 end
 
----@param solver SolverMatrixSimplex|SolverLinkedMatrixSimplex
+---@param solver SimplexSolver
 ---@param matrix Matrix
 ---@return Matrix
 function Balance.finalize(solver, matrix)

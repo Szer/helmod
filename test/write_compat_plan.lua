@@ -83,6 +83,16 @@ script.on_init(function()
     storage.compat_modules_sheet = standard.id
     storage.compat_modules_export = Converter.write(standard)
 
+    local fixed = Model.newModel()
+    fixed.time = 60
+    local gears, row = ModelBuilder.addRecipeIntoProductionBlock(fixed, fixed.block_root, "iron-gear-wheel", "recipe")
+    gears.by_factory = true
+    Model.setFactory(row, "assembling-machine-2")
+    ModelBuilder.updateFactoryNumber(row, 2.5)
+    ModelCompute.update(fixed)
+    assert(gears.products["iron-gear-wheel"].amount == 225)
+    storage.compat_fixed = {id=fixed.id, export=Converter.write(fixed)}
+
     local oil = Model.newModel()
     local refinery, processing = ModelBuilder.addRecipeIntoProductionBlock(oil, oil.block_root, "advanced-oil-processing", "recipe")
     ModelCompute.update(oil)

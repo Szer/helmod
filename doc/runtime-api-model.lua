@@ -15,6 +15,8 @@
 ---@alias ProductionRowButton fun(classname: string, action: ProductionRowAction, model_id: string, block_id: string, child_id: string): GuiButton
 ---@alias ProductionBlockButton fun(classname: string, action: "block-remove"|"block-remove-confirmed"|"block-remove-canceled"|"block-unlink", model_id: string, block_id: string): GuiButton
 
+---@alias RecipeEditorField fun(classname: string, action: RecipeFieldAction, model_id: string, block_id: string, recipe_id: string): GuiTextField
+
 ---@class ElementData
 ---@field type string
 ---@field name string

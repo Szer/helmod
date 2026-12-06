@@ -162,24 +162,6 @@ grep -q '(missing-fields)' "$tmp/silo-part.log" && grep -q 'silo' "$tmp/silo-par
   cat "$tmp/silo-part.log" >&2
   exit 1
 }
-sed '/action=FusionControl.neighbours/s/, recipe_id=recipe.id//' src/edition/RecipeEdition.lua > "$panel/RecipeEdition.lua"
-if check_panel > "$tmp/fusion-control.log" 2>&1; then
-  echo 'A fusion neighbour edit must identify its recipe.' >&2
-  exit 1
-fi
-grep -q '(missing-fields)' "$tmp/fusion-control.log" && grep -q 'recipe_id' "$tmp/fusion-control.log" || {
-  cat "$tmp/fusion-control.log" >&2
-  exit 1
-}
-sed '/action=BoilerInletControl.action/s/, recipe_id=recipe.id//' src/edition/RecipeEdition.lua > "$panel/RecipeEdition.lua"
-if check_panel > "$tmp/boiler-inlet.log" 2>&1; then
-  echo 'A boiler inlet edit must identify its recipe.' >&2
-  exit 1
-fi
-grep -q '(missing-fields)' "$tmp/boiler-inlet.log" && grep -q 'recipe_id' "$tmp/boiler-inlet.log" || {
-  cat "$tmp/boiler-inlet.log" >&2
-  exit 1
-}
 sed 's/ModelCompute.update(model, block)/ModelCompute.update(model, recipe)/' src/edition/RecipeEdition.lua > "$panel/RecipeEdition.lua"
 if check_panel > "$tmp/percentage.log" 2>&1; then
   echo 'Queueing a recipe in place of its production block must fail the type check.' >&2

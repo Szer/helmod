@@ -1,3 +1,4 @@
+local RowFlows = require "math.balance.RowFlows"
 local Electricity = require "model.energy.Electricity"
 
 -------------------------------------------------------------------------------
@@ -125,6 +126,7 @@ end
 
 -------------------------------------------------------------------------------
 ---@class Matrix : BalanceTableau
+---@field column_sum table<string,number>
 ---@field columns {[integer] : MatrixHeader}
 ---@field headers {[integer] : MatrixHeader}
 ---@field rows {[integer] : {[integer] : number}}
@@ -183,4 +185,81 @@ function Matrix:add_row(row, parameters)
     if self.rows[irow] == nil then self.rows[irow]={} end
     self.rows[irow][icol] = cell_value
   end
+end
+
+---@class MatrixMaterial : SolverMaterial
+---@field amount? number
+---@field constant? boolean
+
+---@param child RecipeData|BlockData
+---@param materials table<string|integer, MatrixMaterial>
+---@param ingredient boolean
+---@return table<string, SolverMaterialFlow>
+local function collectFlows(child, materials, ingredient)
+  local flows = {}
+  for _, material in pairs(materials) do
+    local product = Product(material)
+    local amount
+    if Model.isBlock(child) then
+      amount = material.amount or 0
+    elseif ingredient and child.type == defines.mod.recipes.technology.name then
+      amount = product:getDrainedAmount(child)
+    elseif ingredient and not material.constant then
+      amount = product:getAmount()
+    else
+      amount = product:getAmount(child)
+    end
+    RowFlows.add(flows, product:getTableKey(), material, amount)
+  end
+  return flows
+end
+
+---@param row MatrixRow
+---@param parameters MatrixRowParameters
+---@param child RecipeData|BlockData
+---@param products table<string|integer, MatrixMaterial>
+---@param ingredients table<string|integer, MatrixMaterial>
+---@param indices table<string, integer>
+---@param byProduct boolean?
+---@param factor number
+function Matrix:add_material_row(row, parameters, child, products, ingredients, indices, byProduct, factor)
+  local outputs = collectFlows(child, products, false)
+  local inputs = collectFlows(child, ingredients, true)
+  local recipes = defines.mod.recipes
+  local separate = row.type == recipes.resource.name or row.type == recipes.energy.name
+
+  ---@param flows table<string, SolverMaterialFlow>
+  ---@param ingredient boolean
+  ---@param previous? table<string, SolverMaterialFlow>
+  local function addSide(flows, ingredient, previous)
+    for key, flow in pairs(flows) do
+      local index = indices[key] or 1
+      local other = previous and previous[key]
+      if other and (separate or (flow.amount > 0 and flow.amount == other.amount)) then
+        index = index + 1
+      end
+      indices[key] = index
+      local header = MatrixHeader()
+      header.sysname = key .. index
+      header.tooltip = header.sysname .. (ingredient and "\nIngredient" or "\nProduit")
+      header.index = index
+      header.key = key
+      header.is_ingredient = ingredient
+      header.product = flow
+      local value = flow.amount * factor
+      if ingredient then value = -value end
+      row:add_value(header, row:get_value(header) + value)
+      self.column_sum[key] = (self.column_sum[key] or 0) + value
+    end
+  end
+
+  if byProduct == false then
+    addSide(inputs, true)
+    addSide(outputs, false, inputs)
+  else
+    addSide(outputs, false)
+    addSide(inputs, true, outputs)
+    parameters:setVoider(row, child, Model.isBlock(child), outputs, inputs)
+  end
+  if #row.columns > 0 then self:add_row(row, parameters) end
 end

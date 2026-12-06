@@ -273,8 +273,7 @@ end
 ---@param event LuaEvent
 function EventController.onRuntimeModSettingChanged(event)
   if event and event.setting == "helmod_" .. SheetPlanner.setting and not User.getModGlobalSetting(SheetPlanner.setting) then
-    SheetPlanner.finishPending()
-    storage.percentage_planner = nil
+    SheetPlanner.disable()
   end
   if event ~= nil and event.player_index ~= nil then
     Player.load(event)

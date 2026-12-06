@@ -79,14 +79,9 @@ end
 function SolverLinkedMatrix:solve_block(block, parameters, debug, factories_prepared)
     local mC, runtimes
 
-    local ok, err = pcall(function()
-        local mA = self:get_block_matrix(block, parameters, factories_prepared)
-        if mA ~= nil then
-            mC, runtimes = self:solve_matrix(mA, debug, block.by_factory, block.time)
-        end
-    end)
-    if not (ok) then
-        Player.repportError(err)
+    local mA = self:get_block_matrix(block, parameters, factories_prepared)
+    if mA ~= nil then
+        mC, runtimes = self:solve_matrix(mA, debug, block.by_factory, block.time)
     end
     block.runtimes = nil
     if debug then

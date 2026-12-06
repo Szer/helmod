@@ -240,6 +240,27 @@ function ModelCompute.createSummaryBeacon(block, beacon, from_child)
     end
 end
 
+---@class ModuleSummary
+---@field name string
+---@field quality? string
+---@field type string
+---@field count number
+---@field count_limit number
+---@field count_deep number
+
+---@param modules table<string, ModuleSummary>
+---@param module ModuleData|ModuleSummary
+---@param amount number
+---@param factor number
+local function addModuleCount(modules, module, amount, factor)
+    local key = Model.getQualityElementKey(module)
+    local count = (modules[key] and modules[key].count or 0) + amount
+    modules[key] = {
+        name=module.name, quality=module.quality, type="item",
+        count=count, count_limit=count, count_deep=count * factor
+    }
+end
+
 -------------------------------------------------------------------------------
 ---Finalize input block
 ---@param block BlockData
@@ -278,22 +299,7 @@ function ModelCompute.createSummaryMachine(block, summary_name, section, factory
     ---summary factory module
     if factory.modules ~= nil then
         for _, module in pairs(factory.modules) do
-            local module_key = Model.getQualityElementKey(module)
-            local summary_module = summary.modules[module_key]
-            if summary_module == nil then
-                summary_module = {
-                    name = module.name,
-                    quality = module.quality,
-                    type = "item",
-                    count = 0,
-                    count_limit = 0,
-                    count_deep = 0
-                }
-                summary.modules[module_key] = summary_module
-            end
-            summary_module.count = summary_module.count + module.amount * factory_ceil
-            summary_module.count_limit = summary_module.count
-            summary_module.count_limit = summary_module.count * block.count_deep
+            addModuleCount(summary.modules, module, module.amount * factory_ceil, block.count_deep)
         end
     end
 end
@@ -356,22 +362,8 @@ function ModelCompute.finalizeBlock(block, factor)
                 for _, beacon in pairs(child.summary_global.beacons) do
                     ModelCompute.createSummaryBeacon(block, beacon, true)
                 end
-                for module_key, module in pairs(child.summary_global.modules) do
-                    local summary_module = block.summary_global.modules[module_key]
-                    if summary_module == nil then
-                        summary_module = {
-                            name = module.name,
-                            quality = module.quality,
-                            type = "item",
-                            count = 0,
-                            count_limit = 0,
-                            count_deep = 0
-                        }
-                        block.summary_global.modules[module_key] = summary_module
-                    end
-                    summary_module.count = summary_module.count + module.count
-                    summary_module.count_limit = summary_module.count
-                    summary_module.count_deep = summary_module.count * block.count_deep
+                for _, module in pairs(child.summary_global.modules) do
+                    addModuleCount(block.summary_global.modules, module, module.count, block.count_deep)
                 end
                 if child.products ~= nil then
                     for key, lua_product in pairs(child.products) do

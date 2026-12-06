@@ -1,3 +1,4 @@
+local FluidFlow = require "data.FluidFlow"
 local EntityType = require "model.EntityType"
 local BoilerInlet = require "model.energy.BoilerInlet"
 local BoilerRouting = {}
@@ -64,45 +65,23 @@ local function resolve(block, feeds, trial)
     for _, feed in pairs(feeds) do
         supplies[feed.name] = {volumes={}, demand=0}
     end
-    for _, child in pairs(block.children) do
-        if child.count and child.count > 0 then
-            local products, ingredients
-            if child.class == "Block" then
-                products, ingredients = child.products, child.ingredients
-            else
-                local recipe = RecipePrototype(child)
-                products = recipe:getQualityProducts(child)
-                ingredients = recipe:getQualityIngredients(child)
-            end
-            for _, product in pairs(products) do
-                local supply = supplies[product.name]
-                if product.type == "fluid" and supply then
-                    local amount
-                    if child.class == "Block" then
-                        amount = product.amount * child.count
-                    else
-                        amount = Product(product):countProduct(child)
-                    end
-                    local temperature = product.fusion_temperature or product.temperature or Player.getFluidPrototype(product.name).default_temperature
-                    supply.volumes[temperature] = (supply.volumes[temperature] or 0) + amount
-                end
-            end
-            for _, ingredient in pairs(ingredients) do
-                local supply = supplies[ingredient.name]
-                if ingredient.type == "fluid" and supply then
-                    local amount
-                    if child.class == "Block" then
-                        amount = ingredient.amount * child.count
-                    else
-                        amount = Product(ingredient):countIngredient(child)
-                    end
-                    supply.demand = supply.demand + amount
-                    local feed = feeds[child.id]
-                    if feed and feed.name == ingredient.name then demands[child.id] = amount end
-                end
-            end
-        end
-    end
+    FluidFlow.each(block, {
+        activeOnly = true,
+        product = function(child, product)
+            local supply = supplies[product.name]
+            if not supply then return end
+            local temperature = product.fusion_temperature or product.temperature or Player.getFluidPrototype(product.name).default_temperature
+            supply.volumes[temperature] = (supply.volumes[temperature] or 0) + FluidFlow.produced(child, product)
+        end,
+        ingredient = function(child, ingredient)
+            local supply = supplies[ingredient.name]
+            if not supply then return end
+            local amount = FluidFlow.consumed(child, ingredient)
+            supply.demand = supply.demand + amount
+            local feed = feeds[child.id]
+            if feed and feed.name == ingredient.name then demands[child.id] = amount end
+        end,
+    })
     local routes = {}
     for id, feed in pairs(feeds) do
         local supply = supplies[feed.name]

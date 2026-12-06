@@ -186,6 +186,8 @@ script.on_nth_tick(60, function(event)
  Player.set(player)
  Controller:getViews()
  if not storage.orbit_ui_step then
+  -- The freeplay intro dialog pauses the game until a key press. It opens after the crash site cutscene.
+  if remote.interfaces.freeplay then remote.call("freeplay", "set_skip_intro", true) end
   local model=Model.newModel()
   local block,recipe=ModelBuilder.addRecipeIntoProductionBlock(model,model.block_root,"automation-science-pack","orbit")
   ModelCompute.update(model)

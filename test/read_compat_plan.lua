@@ -130,10 +130,11 @@ script.on_nth_tick(1, function()
         end
     end
     User.setParameter("solver_selected", previous)
-    for _, sample in ipairs({storage.compat_steam, storage.compat_fusion}) do
+    for _, sample in ipairs({assert(storage.compat_steam), assert(storage.compat_fusion)}) do
+        local saved = assert(storage.models[sample.id], "missing saved fluid plan")
         local pasted = Model.newModel()
         ModelBuilder.copyModel(pasted, assert(Converter.read(sample.export)))
-        for _, sheet in ipairs({storage.models[sample.id], pasted}) do
+        for _, sheet in ipairs({saved, pasted}) do
             ModelCompute.updateNow(sheet)
             local block = sheet.block_root
             if sample.temperature then

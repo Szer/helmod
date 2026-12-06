@@ -752,8 +752,11 @@ function RecipePrototype:getRocketPenalty(factory)
     return factor
 end
 
+---@param factory? FactoryData
+---@return number
 function RecipePrototype:getRocketEnergy(factory)
     local silo = EntityPrototype(factory):native()
+    if not silo or silo.type ~= EntityType.rocketSilo then return 0 end
     local part = Player.getRocketPartRecipe(factory)
     local energy = part and part.energy or 1
     return energy * silo.rocket_parts_required

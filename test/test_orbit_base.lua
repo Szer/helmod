@@ -10,5 +10,7 @@ script.on_init(function()
         ModelCompute.update(model)
         assert(recipe.factory.count > 0, "existing recipe calculation")
     end
+    local launch = RecipePrototype("satellite", defines.mod.recipes.rocket.name)
+    assert(launch:getEnergy(nil) == 0, "legacy launch without a silo")
     log("ORBIT TESTS PASSED")
 end)

@@ -75,6 +75,8 @@ return function()
     assert(not cargo.factory.rocket_part_recipe and block.ingredients["processing-unit"], "fixed silo uses its own recipe")
     local factory = {name=silo.name, rocket_part_recipe="test-copper-rocket-part", speed_total=2, effects={productivity=0}}
     local launch = RecipePrototype("iron-plate", defines.mod.recipes.rocket.name)
+    near(launch:getEnergy({name="removed-silo"}), 0, "missing launch silo")
+    near(launch:getEnergy({name="assembling-machine-2"}), 0, "incompatible launch machine")
     near(launch:getEnergy(factory), 4 * silo.rocket_parts_required, "legacy launch construction time")
     local ingredients = launch:getIngredients(factory)
     local costs = {}

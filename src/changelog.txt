@@ -1,4 +1,22 @@
 ---------------------------------------------------------------------------------------------------
+Version: 2.7.0
+Date: 2026-12-06
+  Bugfixes:
+    - Fixed custom recipes losing their machine category when switching to the fork.
+    - Fixed sheet-wide module and beacon changes skipping root recipes.
+    - Fixed fluid consumption and spent-fluid returns for modded generators.
+    - Fixed smart pipette ingredient counts and blueprint errors with linked electricity.
+    - Fixed ignored main and excluded materials in production plans.
+    - Fixed incompatible machine assignments and ignored machine defaults.
+    - Fixed failed calculations replacing valid sheet totals and allowing invalid exports.
+    - Fixed copied fuel quality, beacon module restrictions and deep module counts.
+    - Fixed biolab science pack consumption in matrix plans and deep totals.
+    - Fixed stale spoilage edits hiding newer values on shared sheets.
+    - Fixed factory and beacon module imports from older Helmod plans.
+    - Fixed missing machine errors in the recipe editor and scrolling in prototype filters.
+  Features:
+    - Toggle electricity linking for each production sheet.
+---------------------------------------------------------------------------------------------------
 Version: 2.6.3
 Date: 2026-11-23
   Bugfixes:

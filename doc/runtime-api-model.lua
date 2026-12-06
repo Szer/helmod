@@ -110,6 +110,7 @@
 ---@field per_factory_constant number
 
 ---@class ProductData
+---@field key? string Material key including quality or temperature
 ---@field fusion_temperature? number Plasma temperature carried by the unqualified fluid output, in °C
 ---@field temperature? number Fluid temperature in °C
 ---@field name string

@@ -86,6 +86,7 @@ local success, message = xpcall(function()
             Runner.copy(root .. "/test/test_nested_intermediates.lua", work .. "/mods/helmod-fork/test_nested_intermediates.lua")
             Runner.copy(root .. "/test/test_cracking.lua", work .. "/mods/helmod-fork/test_cracking.lua")
             Runner.copy(root .. "/test/test_balance_pivot.lua", work .. "/mods/helmod-fork/test_balance_pivot.lua")
+            Runner.copy(root .. "/test/test_simplex_arithmetic.lua", work .. "/mods/helmod-fork/test_simplex_arithmetic.lua")
         end
         if mode == "integration" or mode == "ui" then
             local mod = work .. "/mods/helmod-fork"

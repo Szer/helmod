@@ -315,16 +315,32 @@ end
 ---@field quality? string
 ---@field value number
 
----@param factory FactoryData|{modules:table<string,number>}
+---@alias SavedModules ModuleData[]|ModuleSetting[]|table<string,number>
+
+---@param saved? SavedModules
+---@return ModuleData[]
+local function copyModules(saved)
+    local modules = {}
+    for name, value in pairs(saved or {}) do
+        if type(value) == "number" then
+            table.insert(modules, {name=name, quality="normal", amount=value})
+        else
+            local module = table.deepcopy(value)
+            module.quality = module.quality or "normal"
+            module.amount = module.amount or module.value
+            module.value = nil
+            table.insert(modules, module)
+        end
+    end
+    return modules
+end
+
+---@param factory FactoryData|{modules:SavedModules}
 ---@return ModuleSetting[]
 function ModelBuilder.convertModuleToPriority(factory)
     local module_priority = {}
-    for name, value in pairs(factory.modules or {}) do
-        if type(value) == "number" then
-            table.insert(module_priority, {name=name, value=value})
-        else
-            table.insert(module_priority, {name=value.name, quality=value.quality, value=value.amount})
-        end
+    for _, module in ipairs(copyModules(factory.modules)) do
+        table.insert(module_priority, {name=module.name, quality=module.quality, value=module.amount})
     end
     return module_priority
 end
@@ -420,13 +436,9 @@ end
 ---@param module_priority ModuleSetting[]
 function ModelBuilder.setModulePriority(element, module_priority)
     if element ~= nil then
-        for i, priority in pairs(module_priority) do
-            local module = {name=priority.name, quality=priority.quality or "normal", amount=priority.value}
-            if i == 1 then
-                ModelBuilder.setModuleModel(element, module)
-            else
-                ModelBuilder.appendModuleModel(element, module)
-            end
+        element.modules = {}
+        for _, module in ipairs(copyModules(module_priority)) do
+            ModelBuilder.appendModuleModel(element, module)
         end
     end
 end
@@ -835,14 +847,9 @@ function ModelBuilder.copyFactory(factory)
     new_factory.fusion_inlet_temperature = factory.fusion_inlet_temperature
     new_factory.boiler_inlet_temperature = factory.boiler_inlet_temperature
     new_factory.input = factory.input
-    new_factory.modules = {}
-    if factory.modules ~= nil then
-        for name, value in pairs(factory.modules) do
-            new_factory.modules[name] = value
-        end
-    end
-    if factory.module_priority ~= nil then
-        new_factory.module_priority = table.deepcopy(factory.module_priority)
+    new_factory.modules = copyModules(factory.modules)
+    if factory.module_priority then
+        new_factory.module_priority = copyModules(factory.module_priority)
     end
     return new_factory
 end
@@ -856,14 +863,9 @@ function ModelBuilder.copyBeacon(beacon)
     new_beacon.combo = beacon.combo
     new_beacon.per_factory = beacon.per_factory
     new_beacon.per_factory_constant = beacon.per_factory_constant
-    new_beacon.modules = {}
-    if beacon.modules ~= nil then
-        for name, value in pairs(beacon.modules) do
-            new_beacon.modules[name] = value
-        end
-    end
-    if beacon.module_priority ~= nil then
-        new_beacon.module_priority = table.deepcopy(beacon.module_priority)
+    new_beacon.modules = copyModules(beacon.modules)
+    if beacon.module_priority then
+        new_beacon.module_priority = copyModules(beacon.module_priority)
     end
     return new_beacon
 end

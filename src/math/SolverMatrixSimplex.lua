@@ -1,7 +1,8 @@
 local TemperatureLinks = require "math.TemperatureLinks"
 local Balance = require "math.SimplexBalance"
 -------------------------------------------------------------------------------
----Description of the module.
+---@alias SimplexSolver SolverMatrixSimplex|SolverLinkedMatrixSimplex
+
 ---@class SolverMatrixSimplex : SolverMatrix, BalancePivotSolver<Matrix>
 SolverMatrixSimplex = newclass(SolverMatrix, function(base, object)
 	SolverMatrix.init(base, object)
@@ -9,12 +10,13 @@ end)
 
 -------------------------------------------------------------------------------
 ---Calcul pivot de gauss
+---@param self SimplexSolver
 ---@param matrix Matrix
 ---@param xrow integer
 ---@param xcol integer
 ---@param preserve_precision? boolean
 ---@return Matrix
-function SolverMatrixSimplex:pivot(matrix, xrow, xcol, preserve_precision)
+function SolverMatrixSimplex.pivot(self, matrix, xrow, xcol, preserve_precision)
 	local rows = matrix.rows
 
 	local matrix_clone = self:clone(matrix)
@@ -53,9 +55,10 @@ end
 
 -------------------------------------------------------------------------------
 ---Retourne le pivot
+---@param self SimplexSolver
 ---@param matrix Matrix
----@return boolean, integer, integer
-function SolverMatrixSimplex:get_pivot(matrix)
+---@return boolean improves, integer? column, integer? row
+function SolverMatrixSimplex.get_pivot(self, matrix)
 	local rows = matrix.rows
 	local zrow = matrix.rows[#matrix.rows]
 
@@ -107,9 +110,10 @@ end
 
 -------------------------------------------------------------------------------
 ---Prepare la matrice
+---@param self SimplexSolver
 ---@param matrix Matrix
 ---@return Matrix
-function SolverMatrixSimplex:prepare(matrix)
+function SolverMatrixSimplex.prepare(self, matrix)
 	---ajoute la ligne Z
 	local irow = 1
 	---prepare les headers
@@ -181,10 +185,11 @@ end
 
 -------------------------------------------------------------------------------
 ---Calcul de la ligne
+---@param self SimplexSolver
 ---@param matrix Matrix
 ---@param xrow integer
 ---@return Matrix
-function SolverMatrixSimplex:line_compute(matrix, xrow)
+function SolverMatrixSimplex.line_compute(self, matrix, xrow)
 	if matrix == nil or xrow == 0 then return matrix end
 	local row = matrix.rows[xrow]
     local parameters = matrix.parameters[xrow]
@@ -221,10 +226,11 @@ end
 
 -------------------------------------------------------------------------------
 ---Calcul du tableau
+---@param self SimplexSolver
 ---@param matrix Matrix --matrix finale
 ---@param matrix_result Matrix --matrix intermediaire
 ---@return Matrix
-function SolverMatrixSimplex:table_compute(matrix, matrix_result)
+function SolverMatrixSimplex.table_compute(self, matrix, matrix_result)
 	if matrix == nil then return matrix end
 	local zrow = matrix_result.rows[#matrix_result.rows]
 
@@ -274,12 +280,13 @@ end
 
 -------------------------------------------------------------------------------
 ---Resoud la matrice
----@param Mbase table
+---@param self SimplexSolver
+---@param Mbase Matrix
 ---@param debug boolean
 ---@param by_factory boolean
 ---@param time number
 ---@return Matrix, {[integer] : Matrix}
-function SolverMatrixSimplex:solve_matrix(Mbase, debug, by_factory, time)
+function SolverMatrixSimplex.solve_matrix(self, Mbase, debug, by_factory, time)
 	if Mbase ~= nil then
 		local num_loop = 0
 		local runtime = {}
@@ -293,6 +300,7 @@ function SolverMatrixSimplex:solve_matrix(Mbase, debug, by_factory, time)
 		while loop do
 			loop, xcol, xrow = self:get_pivot(Mstep)
 			if loop then
+				assert(xrow and xcol, "An improving pivot needs both coordinates")
 				self:add_runtime(debug, runtime, "Step " .. num_loop, Mstep, { x = xcol, y = xrow })
 				Mstep = self:pivot(Mstep, xrow, xcol)
 			else
@@ -308,3 +316,5 @@ function SolverMatrixSimplex:solve_matrix(Mbase, debug, by_factory, time)
 		return matrix_result, runtime
 	end
 end
+
+return SolverMatrixSimplex

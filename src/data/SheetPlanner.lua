@@ -268,9 +268,9 @@ end
 
 ---@param model ModelData
 ---@param root BlockData
----@param edited table<string,boolean>
+---@param edited? table<string,boolean>
 ---@return table<string,boolean>
-local function publish(model, root, edited)
+function Planner.publish(model, root, edited)
     local changed = {}
     local function apply(live, solved)
         for key in pairs(live) do
@@ -281,12 +281,12 @@ local function publish(model, root, edited)
         end
         for key, value in pairs(solved) do
             if key ~= "children" then
-                if not changed[live.id] and not Unit.equal(live[key], value) then changed[live.id] = true end
+                if edited and not changed[live.id] and not Unit.equal(live[key], value) then changed[live.id] = true end
                 live[key] = value
             end
         end
         for id, child in pairs(solved.children or {}) do
-            if edited[live.id] then changed[id] = true end
+            if edited and edited[live.id] then changed[id] = true end
             apply(live.children[id], child)
             if changed[id] then changed[live.id] = true end
         end
@@ -351,7 +351,7 @@ local function advance(s, model, job, inline)
             return false
         end
         if not s.jobs[model.id] or s.jobs[model.id].revision ~= job.revision then return false end
-        job.changed = publish(model, work.root, job.editedBlocks)
+        job.changed = Planner.publish(model, work.root, job.editedBlocks)
         if job.fullView then job.changed = nil end
         if next(work.units) or next(work.recipes) then
             s.units[model.id] = {context=work.context, units=work.units, recipes=work.recipes}
@@ -361,15 +361,6 @@ local function advance(s, model, job, inline)
         return true
     end
     return false
-end
-
----Run the same work units in a single event when simulation ticks are unavailable.
----@param model ModelData
-function Planner.solveNow(model)
-    local s = {jobs={}, units={}, order={}, notifications={}, revision=0}
-    local job = {player=Player.native().index, revision=0, editedBlocks={}, fullView=true}
-    s.jobs[model.id] = job
-    while not advance(s, model, job, true) do end
 end
 
 local function refresh(notification)
@@ -386,10 +377,46 @@ local function refresh(notification)
 end
 
 local function fail(s, id, message)
-    log("Background solver: " .. tostring(message))
+    log("Sheet solver: " .. tostring(message))
     s.errors = s.errors or {}
     s.errors[id] = tostring(message)
     s.units[id] = nil
+end
+
+---@param model ModelData
+local function solveImmediate(model)
+    if not User.getModGlobalSetting(Planner.setting) then
+        ModelCompute.updateFull(model)
+        return
+    end
+    local s = {jobs={}, units={}, order={}, notifications={}, revision=0}
+    local job = {player=Player.native().index, revision=0, editedBlocks={}, fullView=true}
+    s.jobs[model.id] = job
+    while not advance(s, model, job, true) do end
+end
+
+---@param model ModelData
+function Planner.solveNow(model)
+    if not storage.models or storage.models[model.id] ~= model then
+        solveImmediate(model)
+        return
+    end
+    Planner.invalidate(model.id)
+    local ok, message = pcall(solveImmediate, model)
+    if not ok then
+        fail(state(), model.id, message)
+        error(message, 0)
+    end
+end
+
+function Planner.disable()
+    Planner.finishPending()
+    local s = storage.percentage_planner
+    if s and s.errors and next(s.errors) then
+        s.units = {}
+    else
+        storage.percentage_planner = nil
+    end
 end
 
 local function editorFor(job, model)

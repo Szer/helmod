@@ -98,21 +98,9 @@ end
 function SolverMatrix:solve(block, parameters, debug, factories_prepared)
     local mC, runtimes
 
-    local ok, err = pcall(function()
-        local mA = self:get_block_matrix(block, parameters, factories_prepared)
-        if mA ~= nil then
-            mC, runtimes = self:solve_matrix(mA, debug, block.by_factory, block.time)
-        end
-    end)
-    if not (ok) then
-        if block.solver == true and block.by_factory ~= true then
-            Player.print("Matrix solver can not find solution!")
-        else
-            Player.print("Algebraic solver can not find solution!")
-        end
-        if debug then
-            Player.print(err)
-        end
+    local mA = self:get_block_matrix(block, parameters, factories_prepared)
+    if mA ~= nil then
+        mC, runtimes = self:solve_matrix(mA, debug, block.by_factory, block.time)
     end
     if debug then
         block.runtimes = runtimes

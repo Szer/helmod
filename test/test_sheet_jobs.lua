@@ -147,8 +147,66 @@ local function checkIndependentWork()
     ModelCompute.solveUnit, ModelCompute.prepareRecipeFactory = solve, prepare
 end
 
+local function checkSolverFailures(player)
+    local original = User.getParameter("solver_selected")
+    local failures = {}
+    for _, family in ipairs({
+        {name=defines.constant.solvers.default, algebra=SolverLinkedMatrixAlgebra, simplex=SolverLinkedMatrixSimplex},
+        {name=defines.constant.solvers.matrix, algebra=SolverMatrixAlgebra, simplex=SolverMatrixSimplex},
+    }) do
+        User.setParameter("solver_selected", family.name)
+        for _, simplex in ipairs({false, true}) do
+            local backend = simplex and family.simplex or family.algebra
+            local model = Model.newModel()
+            local block = ModelBuilder.addRecipeIntoProductionBlock(model, model.block_root, "iron-gear-wheel", "recipe")
+            block.solver = simplex
+            ModelCompute.updateNow(model)
+            local demand = 10
+            block.products["iron-gear-wheel"].input = demand
+            ModelCompute.updateNow(model)
+            for _, mode in ipairs({"tick", "export", "disable", "immediate"}) do
+                local before = block.ingredients["iron-plate"].amount
+                assert(before == 2 * demand)
+                demand = demand + 10
+                block.products["iron-gear-wheel"].input = demand
+                local solve = backend.solve_matrix
+                backend.solve_matrix = function() error("injected matrix failure") end
+                if mode == "immediate" then
+                    pcall(ModelCompute.updateNow, model)
+                else
+                    Planner.enqueue(model, block, player.index)
+                    if mode == "tick" then
+                        for _ = 1, 100 do
+                            Planner.tick()
+                            if not Planner.pending(model.id) then break end
+                        end
+                    elseif mode == "disable" then
+                        settings.global.helmod_incremental_percentages = {value=false}
+                        EventController.onRuntimeModSettingChanged{setting="helmod_" .. Planner.setting}
+                    end
+                end
+                local ready = Planner.finishModel(model.id)
+                backend.solve_matrix = solve
+                local message = Planner.failure(model.id)
+                if ready or not message or not message:find("injected matrix failure", 1, true)
+                    or block.ingredients["iron-plate"].amount ~= before
+                    or pcall(remote.call, "helmod_interface", "get_models") then
+                    table.insert(failures, family.name .. " simplex=" .. tostring(simplex) .. " " .. mode)
+                end
+                settings.global.helmod_incremental_percentages = {value=true}
+                Planner.enqueue(model, block, player.index)
+                assert(Planner.finishModel(model.id) and block.ingredients["iron-plate"].amount == demand * 2)
+            end
+            ModelBuilder.removeModel(model.id)
+        end
+    end
+    User.setParameter("solver_selected", original)
+    assert(#failures == 0, "unsafe solver failure: " .. table.concat(failures, ", "))
+end
+
 local function check(player)
     settings.global.helmod_incremental_percentages = {value=true}
+    checkSolverFailures(player)
     local model = Model.newModel()
     local root = model.block_root
     local science = child(model, root, "utility-science-pack")

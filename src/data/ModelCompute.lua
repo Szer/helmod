@@ -124,12 +124,7 @@ end
 ---Compute immediately for migrations, detached sheets and paused games.
 ---@param model ModelData
 function ModelCompute.updateNow(model)
-    if storage.models and storage.models[model.id] == model then SheetPlanner.invalidate(model.id) end
-    if User.getModGlobalSetting(SheetPlanner.setting) then
-        SheetPlanner.solveNow(model)
-    else
-        ModelCompute.updateFull(model)
-    end
+    SheetPlanner.solveNow(model)
 end
 
 ---@param recipe RecipeData
@@ -146,11 +141,11 @@ end
 ---@param model ModelData
 function ModelCompute.updateFull(model)
     if model ~= nil and model.blocks ~= nil then
-        -- Add parameters
         Model.appendParameters(model)
-        ModelCompute.updateBlock(model, model.block_root)
-        ModelCompute.finalizeBlock(model.block_root, 1)
-        model.version = Model.version
+        local root = table.deepcopy(model.block_root)
+        ModelCompute.updateBlock(model, root)
+        ModelCompute.finalizeBlock(root, 1)
+        SheetPlanner.publish(model, root)
     end
 end
 

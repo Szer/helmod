@@ -15,7 +15,8 @@ Characterize the current behavior before changing representations. Keep the refa
 
 Before adding an abstraction, check how upstream and adjacent callers handle the same operation. Extend the existing convention. When replacing a convention, migrate all equivalent call sites in the affected component.
 
-- Move new typed logic into the LuaLS CI check, leaving Factorio/GUI adapters small. For a promised type guarantee, test it with an intentionally invalid call that must fail for the expected diagnostic.
+- Include new typed logic and its callers in `ci/check-types.sh`. Keep Factorio and GUI adapters small.
+- Pair valid and invalid uses in `test/types/` and mark each invalid line with `-- expect <diagnostic-code>`. Keep production sources unchanged during checks.
 - Split bindings that change meaning. Use tagged alternatives for real alternatives; keep `nil`, `false`, and zero distinct. If the contract is ambiguous, stop and discuss it rather than adding `any`, casts, or suppressions to silence the checker.
 - Run the same characterization tests after refactoring, plus a regression for the intended fix. Verify observable quantities or controls in Factorio, not just helper return values.
 

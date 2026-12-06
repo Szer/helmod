@@ -11,7 +11,7 @@ for source in fork upstream; do
     owner=Szer
     mod=helmod-fork
   else
-    revision=23545e86d7d8a872ffb39e9278bdff73e5ea6a8e
+    revision=0de436de111cad677a4e8533b16aef3995387e4c
     owner=Helfima
     mod=helmod
   fi

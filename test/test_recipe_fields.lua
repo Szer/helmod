@@ -5,6 +5,26 @@ return function(player, find)
     local block = model.block_root
     local editor = Controller:getView("HMRecipeEdition")
 
+    local _, resource = ModelBuilder.addRecipeIntoProductionBlock(model, block, "uranium-ore", "resource")
+    ModelCompute.updateNow(model)
+    local factory = assert(resource.factory)
+    Controller:send("on_gui_open", {name="OPEN", item1=model.id, item2=block.id, item3=resource.id}, "HMRecipeEdition")
+    local tools, details = editor:getFactoryInfoPanel()
+    assert(tools["tool-action"])
+    resource.factory = nil
+    editor:onUpdate({})
+    assert(details["error-resource"], "missing resource machine guidance")
+    assert(not tools["tool-action"], "missing machine retained the previous tools")
+    resource.factory = factory
+    editor:onUpdate({})
+    assert(tools["tool-action"] and not details["error-resource"])
+    editor:close()
+    block.children[resource.id] = nil
+    local filters = Controller:getView("HMPrototypeFiltersPanel")
+    local content = filters:getContentPanel()
+    assert(content.parent.type == "scroll-pane", "prototype filters must scroll")
+    filters:close()
+
     local function checkField(name, kind, action, changes, read)
         local _, row = ModelBuilder.addRecipeIntoProductionBlock(model, block, name, kind)
         ModelCompute.updateNow(model)

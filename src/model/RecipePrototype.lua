@@ -436,11 +436,11 @@ end
 
 -------------------------------------------------------------------------------
 ---Return products array of Prototype
----@param recipe RecipeData
+---@param recipe? RecipeData
 ---@return table
 function RecipePrototype:getQualityProducts(recipe)
-    local factory = recipe.factory
-    local quality = recipe.quality
+    local factory = recipe and recipe.factory
+    local quality = recipe and recipe.quality or "normal"
     if self.lua_type == "orbit" then
         if self.lua_prototype == nil then
             return {}
@@ -450,15 +450,12 @@ function RecipePrototype:getQualityProducts(recipe)
             if product.burnt == true then
                 product.quality = factory.fuel_quality or "normal"
             else
-                product.quality = quality or "normal"
+                product.quality = quality
             end
         end
         return products
     end
     local raw_products = self:getProducts(factory)
-    if quality == nil then
-        quality = "normal"
-    end
     -- can't do use greater quality
     if self.is_support_quality == false then
         quality = "normal"
@@ -520,14 +517,14 @@ end
 
 -------------------------------------------------------------------------------
 ---Return ingredients array of Prototype
----@param recipe RecipeData
+---@param recipe? RecipeData
 ---@param with_energy? boolean
 ---@return table
 function RecipePrototype:getQualityIngredients(recipe, with_energy)
-    local factory = recipe.factory
-    local quality = recipe.quality
+    local factory = recipe and recipe.factory
+    local quality = recipe and recipe.quality or "normal"
     local ingredients = self:getIngredients(factory)
-    if with_energy and recipe.type ~= defines.mod.recipes.energy.name then
+    if with_energy and recipe and recipe.type ~= defines.mod.recipes.energy.name then
         local electricity = Electricity.ingredient(recipe.energy_total, recipe.base_time)
         if electricity then
             -- Custom recipes can share their ingredient list across sheets.
@@ -539,7 +536,7 @@ function RecipePrototype:getQualityIngredients(recipe, with_energy)
     end
     if self.lua_type == "orbit" then
         if ingredients[1] ~= nil then
-            ingredients[1].quality = quality or "normal"
+            ingredients[1].quality = quality
         end
         for _, ingredient in pairs(ingredients) do
             if ingredient.burnt == true and ingredient.type == "item" then
@@ -553,7 +550,7 @@ function RecipePrototype:getQualityIngredients(recipe, with_energy)
             if self.is_support_fuel_quality == true and raw_ingredient.burnt == true then
                 raw_ingredient.quality = factory.fuel_quality or "normal"
             elseif self.is_customized then
-                raw_ingredient.quality = raw_ingredient.quality or quality or "normal"
+                raw_ingredient.quality = raw_ingredient.quality or quality
             elseif self.lua_type == defines.mod.recipes.recipe.name then
                 raw_ingredient.quality = self.lua_prototype.get_ingredient_quality(raw_ingredient.index, quality).name
             elseif self.is_support_quality == true then

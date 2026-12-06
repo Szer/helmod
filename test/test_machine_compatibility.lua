@@ -44,6 +44,10 @@ end
 
 return function()
     checkModuleSummary()
+    local prototype = RecipePrototype("iron-gear-wheel", "recipe")
+    local products = prototype:getQualityProducts(nil)
+    local ingredients = prototype:getQualityIngredients(nil, true)
+    assert(products[1].name == "iron-gear-wheel" and ingredients[1].name == "iron-plate")
     local failures = {}
     local function check(ok, message)
         if not ok then table.insert(failures, message) end

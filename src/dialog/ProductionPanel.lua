@@ -13,6 +13,24 @@ local ChildRemoval = require "gui.controls.ChildRemoval"
 local ConstraintView = require "gui.controls.ConstraintView"
 local resultTableName = "list-data"
 local Orbit = require "model.Orbit"
+
+---@type ProductionBlockButton
+local blockButton = GuiButton
+---@type ProductionModelButton
+local modelButton = GuiButton
+---@type ProductionPanelButton
+local panelButton = GuiButton
+---@type ProductionCombinatorButton
+local combinatorButton = GuiButton
+---@type ProductionBlockCell
+local blockCell = GuiCellBlock
+---@type ProductionBlockDropDown
+local blockDropDown = GuiDropDown
+---@type ProductionModelDropDown
+local modelDropDown = GuiDropDown
+---@type ProductionPanelDropDown
+local panelDropDown = GuiDropDown
+
 -------------------------------------------------------------------------------
 ---Class to build production panel
 ---@class ProductionPanel : FormModel
@@ -400,8 +418,6 @@ end
 ---@param model ModelData
 ---@param block BlockData
 function ProductionPanel:updateSubMenuLeftPanel(model, block)
-	---@type ProductionBlockButton
-	local blockButton = GuiButton
 	if model == nil or block == nil then return end
 	---action panel
 	local left_panel, right_panel = self:getSubMenuPanel()
@@ -448,7 +464,7 @@ function ProductionPanel:updateSubMenuLeftPanel(model, block)
 		for _, value in pairs(defines.constant.solvers) do
 			table.insert(items, value)
 		end
-		local selector = GuiElement.add(group_debug, GuiDropDown(self.classname, "solver_switch"):items(items, default_solver))
+		local selector = GuiElement.add(group_debug, panelDropDown(self.classname, "solver_switch"):items(items, default_solver))
 		selector.style.font = "helmod_font_default"
 		selector.style.height = 32
 		selector.style.width = 64
@@ -471,7 +487,7 @@ function ProductionPanel:updateSubMenuLeftPanel(model, block)
 		GuiElement.add(group_tool, GuiButton("HMPinPanel", "OPEN", model.id, block_id):sprite("menu", defines.sprites.push_pin.black, defines.sprites.push_pin.black):style("helmod_button_menu"):tooltip({"helmod_result-panel.tab-button-pin" }))
 
 		local display_count_deep = User.getParameter(BlockToolbar.setting.deep)
-		local deepButton = GuiButton(self.classname, BlockToolbar.buttonArgs{action=BlockToolbar.action.deep, model_id=model.id, block_id=block_id})
+		local deepButton = blockButton(self.classname, BlockToolbar.action.deep, model.id, block_id)
 		if display_count_deep then
 			GuiElement.add(group_tool, deepButton:sprite(defines.sprite_type.menu, defines.sprites.three_rows.white, defines.sprites.three_rows.black):style(defines.styles.button.menu_selected):tooltip({ BlockToolbar.tooltip.deep }))
 		else
@@ -479,7 +495,7 @@ function ProductionPanel:updateSubMenuLeftPanel(model, block)
 		end
 
 		---by limit
-		local limitButton = GuiButton(self.classname, BlockToolbar.buttonArgs{action=BlockToolbar.action.limit, model_id=model.id, block_id=block_id})
+		local limitButton = blockButton(self.classname, BlockToolbar.action.limit, model.id, block_id)
 		if block.by_limit == true then
 			GuiElement.add(group_tool, limitButton:sprite(defines.sprite_type.menu, defines.sprites.gauge_round.white, defines.sprites.gauge_round.black):style(defines.styles.button.menu_selected):tooltip({ BlockToolbar.tooltip.limit }))
 		else
@@ -487,7 +503,7 @@ function ProductionPanel:updateSubMenuLeftPanel(model, block)
 		end
 
 		---by product
-		local inputButton = GuiButton(self.classname, BlockMode.buttonArgs{action=BlockMode.action.input, model_id=model.id, block_id=block_id})
+		local inputButton = blockButton(self.classname, BlockMode.action.input, model.id, block_id)
 		if block.by_product == false then
 			GuiElement.add(group_tool, inputButton:sprite(defines.sprite_type.menu, defines.sprites.graph_bottom_to_top.white, defines.sprites.graph_bottom_to_top.black):style(defines.styles.button.menu_selected):tooltip({ BlockMode.label.product }))
 		else
@@ -495,14 +511,14 @@ function ProductionPanel:updateSubMenuLeftPanel(model, block)
 		end
 
 		---consumer
-		local consumerButton = GuiButton(self.classname, BlockMode.buttonArgs{action=BlockMode.action.consumer, model_id=model.id, block_id=block_id})
+		local consumerButton = blockButton(self.classname, BlockMode.action.consumer, model.id, block_id)
 		if block.consumer == true then
 			GuiElement.add(group_tool, consumerButton:sprite(defines.sprite_type.menu, defines.sprites.cookie_cutter.white, defines.sprites.cookie_cutter.black):style(defines.styles.button.menu_selected):tooltip({ BlockMode.label.producer }))
 		else
 			GuiElement.add(group_tool, consumerButton:sprite(defines.sprite_type.menu, defines.sprites.cookie_cutter.black, defines.sprites.cookie_cutter.black):style(defines.styles.button.menu):tooltip({ BlockMode.label.consumer }))
 		end
 
-		local powerButton = GuiButton(self.classname, BlockToolbar.buttonArgs{action=BlockToolbar.action.electricity, model_id=model.id, block_id=block_id})
+		local powerButton = blockButton(self.classname, BlockToolbar.action.electricity, model.id, block_id)
 		if model.with_energy == true then
 			GuiElement.add(group_tool, powerButton:sprite(defines.sprite_type.menu, defines.sprites.event.white, defines.sprites.event.black):style(defines.styles.button.menu_selected):tooltip({ BlockToolbar.tooltip.disableElectricity }))
 		else
@@ -510,7 +526,7 @@ function ProductionPanel:updateSubMenuLeftPanel(model, block)
 		end
 
 		-- reset production %
-		GuiElement.add(group_tool, GuiButton(self.classname, BlockToolbar.buttonArgs{action=BlockToolbar.action.reset, model_id=model.id, block_id=block_id}):sprite(defines.sprite_type.menu, defines.sprites.reset.black, defines.sprites.reset.black):style(defines.styles.button.menu):tooltip({ BlockToolbar.tooltip.reset }))
+		GuiElement.add(group_tool, blockButton(self.classname, BlockToolbar.action.reset, model.id, block_id):sprite(defines.sprite_type.menu, defines.sprites.reset.black, defines.sprites.reset.black):style(defines.styles.button.menu):tooltip({ BlockToolbar.tooltip.reset }))
 
 		---computing
 		local block_compunting = GuiElement.add(group_tool, GuiFlowH("block-computing"))
@@ -528,7 +544,7 @@ function ProductionPanel:updateSubMenuLeftPanel(model, block)
 			default_compunting = items[1]
 		end
 
-		local selector = GuiElement.add(block_compunting, GuiDropDown(self.classname, "change-computing", model.id, block.id):items(items, default_compunting))
+		local selector = GuiElement.add(block_compunting, blockDropDown(self.classname, "change-computing", model.id, block.id):items(items, default_compunting))
 		selector.style.font = "helmod_font_default"
 		selector.style.height = 32
 	end
@@ -536,8 +552,8 @@ end
 
 -------------------------------------------------------------------------------
 ---Update menu panel
----@param model table
----@param block table
+---@param model ModelData
+---@param block BlockData?
 function ProductionPanel:updateSubMenuRightPanel(model, block)
 	if model == nil then return end
 	---action panel
@@ -563,7 +579,7 @@ function ProductionPanel:updateSubMenuRightPanel(model, block)
 			end
 			table.insert(locations, item_location)
 		end
-		local locationSelector = GuiElement.add(group_locations, GuiDropDown(self.classname, BlockToolbar.panelAction{action=BlockToolbar.action.location}):items(locations, default_surface):tooltip(default_surface))
+		local locationSelector = GuiElement.add(group_locations, panelDropDown(self.classname, BlockToolbar.action.location):items(locations, default_surface):tooltip(default_surface))
 		locationSelector.style.font = "helmod_font_default"
 		locationSelector.style.height = 32
 		locationSelector.style.width = 64
@@ -587,7 +603,7 @@ function ProductionPanel:updateSubMenuRightPanel(model, block)
 			end
 			table.insert(items, item)
 		end
-		local selector_logistic_item = GuiElement.add(logistic2, GuiDropDown(self.classname, BlockToolbar.panelAction{action=BlockToolbar.action.item}):items(items, default_logistic_item):tooltip(tooltip_item))
+		local selector_logistic_item = GuiElement.add(logistic2, panelDropDown(self.classname, BlockToolbar.action.item):items(items, default_logistic_item):tooltip(tooltip_item))
 		selector_logistic_item.style.font = "helmod_font_default"
 		selector_logistic_item.style.height = 32
 		selector_logistic_item.style.width = 64
@@ -608,7 +624,7 @@ function ProductionPanel:updateSubMenuRightPanel(model, block)
 			end
 			table.insert(fluids, fluid)
 		end
-		local selector_logistic_fluid = GuiElement.add(logistic3, GuiDropDown(self.classname, BlockToolbar.panelAction{action=BlockToolbar.action.fluid}):items(fluids, default_logistic_fluid):tooltip(tooltip_fluid))
+		local selector_logistic_fluid = GuiElement.add(logistic3, panelDropDown(self.classname, BlockToolbar.action.fluid):items(fluids, default_logistic_fluid):tooltip(tooltip_fluid))
 		selector_logistic_fluid.style.font = "helmod_font_default"
 		selector_logistic_fluid.style.height = 32
 		selector_logistic_fluid.style.width = 64
@@ -617,9 +633,9 @@ function ProductionPanel:updateSubMenuRightPanel(model, block)
 	local group_pref = GuiElement.add(right_panel, GuiFlowH("group_pref"))
 	group_pref.style.horizontal_spacing = button_spacing
 	if display_logistic_row == true then
-		GuiElement.add(group_pref, GuiButton(self.classname, BlockToolbar.panelAction{action=BlockToolbar.action.logistics}):sprite(defines.sprite_type.menu, defines.sprites.transport.white, defines.sprites.transport.black):style(defines.styles.button.menu_selected):tooltip({ BlockToolbar.tooltip.logistics }))
+		GuiElement.add(group_pref, panelButton(self.classname, BlockToolbar.action.logistics):sprite(defines.sprite_type.menu, defines.sprites.transport.white, defines.sprites.transport.black):style(defines.styles.button.menu_selected):tooltip({ BlockToolbar.tooltip.logistics }))
 	else
-		GuiElement.add(group_pref, GuiButton(self.classname, BlockToolbar.panelAction{action=BlockToolbar.action.logistics}):sprite(defines.sprite_type.menu, defines.sprites.transport.black, defines.sprites.transport.black):style(defines.styles.button.menu):tooltip({ BlockToolbar.tooltip.logistics }))
+		GuiElement.add(group_pref, panelButton(self.classname, BlockToolbar.action.logistics):sprite(defines.sprite_type.menu, defines.sprites.transport.black, defines.sprites.transport.black):style(defines.styles.button.menu):tooltip({ BlockToolbar.tooltip.logistics }))
 	end
 	GuiElement.add(group_pref, GuiButton("HMPreferenceEdition", "OPEN", model.id, block_id):sprite("menu", defines.sprites.process.black, defines.sprites.process.black):style("helmod_button_menu"):tooltip({ "helmod_button.preferences" }))
 
@@ -628,23 +644,23 @@ function ProductionPanel:updateSubMenuRightPanel(model, block)
 	GuiElement.add(group_models, GuiButton("HMBlockEdition", "OPEN", model.id, "none", "model"):sprite("menu", defines.sprites.edit_document.black, defines.sprites.edit_document.black):style("helmod_button_menu"):tooltip({ "helmod_panel.model-edition" }))
 	GuiElement.add(group_models, GuiButton("HMBlockEdition", "OPEN", model.id, block_id, "block"):sprite("menu", defines.sprites.edit_subdocument.black, defines.sprites.edit_document.black):style("helmod_button_menu"):tooltip({ "helmod_block_edition_panel.pane-title" }))
 	GuiElement.add(group_models, GuiButton("HMParametersEdition", "OPEN", model.id, block_id):sprite("menu", defines.sprites.parameter.black, defines.sprites.parameter.black):style("helmod_button_menu"):tooltip({"helmod_parameters_edition_panel.title" }))
-	local button_model_up = GuiElement.add(group_models, GuiButton(self.classname, "model-index-up", model.id, block_id):sprite("menu", defines.sprites.arrow_left.black, defines.sprites.arrow_left.black):style("helmod_button_menu"):tooltip({ "helmod_panel.model-index-up" }))
+	local button_model_up = GuiElement.add(group_models, blockButton(self.classname, "model-index-up", model.id, block_id):sprite("menu", defines.sprites.arrow_left.black, defines.sprites.arrow_left.black):style("helmod_button_menu"):tooltip({ "helmod_panel.model-index-up" }))
 	button_model_up.enabled = model.owner == Player.native().name
-	local button_model_down = GuiElement.add(group_models, GuiButton(self.classname, "model-index-down", model.id, block_id):sprite("menu", defines.sprites.arrow_right.black, defines.sprites.arrow_right.black):style("helmod_button_menu"):tooltip({"helmod_panel.model-index-down" }))
+	local button_model_down = GuiElement.add(group_models, blockButton(self.classname, "model-index-down", model.id, block_id):sprite("menu", defines.sprites.arrow_right.black, defines.sprites.arrow_right.black):style("helmod_button_menu"):tooltip({"helmod_panel.model-index-down" }))
 	button_model_down.enabled = model.owner == Player.native().name
 
 	local group_action = GuiElement.add(right_panel, GuiFlowH("group_action"))
 	group_action.style.horizontal_spacing = button_spacing
 	---copy past
-	GuiElement.add(group_action, GuiButton(self.classname, "copy-block", model.id, block_id):sprite("menu", defines.sprites.copy.black, defines.sprites.copy.black):style("helmod_button_menu"):tooltip({ "helmod_button.copy" }))
-	GuiElement.add(group_action, GuiButton(self.classname, "past-block", model.id, block_id):sprite("menu", defines.sprites.paste.black, defines.sprites.paste.black):style("helmod_button_menu"):tooltip({ "helmod_button.past" }))
+	GuiElement.add(group_action, blockButton(self.classname, "copy-block", model.id, block_id):sprite("menu", defines.sprites.copy.black, defines.sprites.copy.black):style("helmod_button_menu"):tooltip({ "helmod_button.copy" }))
+	GuiElement.add(group_action, blockButton(self.classname, "past-block", model.id, block_id):sprite("menu", defines.sprites.paste.black, defines.sprites.paste.black):style("helmod_button_menu"):tooltip({ "helmod_button.past" }))
 	---download
 	if self.classname == "HMProductionPanel" then
 		GuiElement.add(group_action, GuiButton("HMDownload", "OPEN", model.id, "download"):sprite("menu", defines.sprites.download_document.black, defines.sprites.download_document.black):style("helmod_button_menu"):tooltip({"helmod_result-panel.download-button-production-line" }))
 		GuiElement.add(group_action, GuiButton("HMDownload", "OPEN", model.id, "upload"):sprite("menu", defines.sprites.upload_document.black, defines.sprites.upload_document.black):style("helmod_button_menu"):tooltip({"helmod_result-panel.upload-button-production-line" }))
 	end
 	---refresh control
-	GuiElement.add(group_action, GuiButton(self.classname, "refresh-model", model.id):sprite("menu", defines.sprites.refresh.black, defines.sprites.refresh.black):style("helmod_button_menu"):tooltip({ "helmod_result-panel.refresh-button" }))
+	GuiElement.add(group_action, modelButton(self.classname, "refresh-model", model.id):sprite("menu", defines.sprites.refresh.black, defines.sprites.refresh.black):style("helmod_button_menu"):tooltip({ "helmod_result-panel.refresh-button" }))
 
 	local items = {}
 	local default_time = 1
@@ -658,7 +674,7 @@ function ProductionPanel:updateSubMenuRightPanel(model, block)
 	local group_time = GuiElement.add(right_panel, GuiFlowH("group_time"))
 	GuiElement.add(group_time, GuiLabel("label_time"):caption({ "helmod_data-panel.base-time", "" }):style("helmod_label_title_frame"))
 
-	GuiElement.add(group_time, GuiDropDown(self.classname, "change-time", model.id):items(items, default_time))
+	GuiElement.add(group_time, modelDropDown(self.classname, "change-time", model.id):items(items, default_time))
 end
 
 -------------------------------------------------------------------------------
@@ -745,8 +761,8 @@ end
 
 -------------------------------------------------------------------------------
 ---Update header
----@param model table
----@param block table
+---@param model ModelData
+---@param block BlockData
 function ProductionPanel:updateInputBlock(model, block)
 	local combinator_select_mode = User.getParameter("combinator_select_mode") == "ingredients"
 	---data
@@ -766,7 +782,7 @@ function ProductionPanel:updateInputBlock(model, block)
 
 	input_tool.clear()
 	local all_visible = User.getParameter(BlockHeader.setting.ingredients)
-	local filter = GuiButton(self.classname, BlockHeader.buttonArgs{action=BlockHeader.action.ingredients, model_id=model.id, block_id=block.id})
+	local filter = blockButton(self.classname, BlockHeader.action.ingredients, model.id, block.id)
 	local filterTooltip = {BlockHeader.tooltip.ingredients}
 	if MatrixSupplies.available(block) then
 		filterTooltip = {MatrixSupply.tooltip.filter}
@@ -779,21 +795,21 @@ function ProductionPanel:updateInputBlock(model, block)
 		GuiElement.add(input_tool, filter:sprite(defines.sprite_type.menu, defines.sprites.filter.black, defines.sprites.filter.black):style(defines.styles.button.menu_sm):tooltip(filterTooltip))
 	end
 	if block_by_product == false then
-		GuiElement.add(input_tool, GuiButton(self.classname, BlockHeader.buttonArgs{action=BlockHeader.action.clear, model_id=model.id, block_id=block.id}):sprite(defines.sprite_type.menu, defines.sprites.eraser.black, defines.sprites.eraser.black):style(defines.styles.button.menu_sm):tooltip({ BlockHeader.tooltip.clear }))
+		GuiElement.add(input_tool, blockButton(self.classname, BlockHeader.action.clear, model.id, block.id):sprite(defines.sprite_type.menu, defines.sprites.eraser.black, defines.sprites.eraser.black):style(defines.styles.button.menu_sm):tooltip({ BlockHeader.tooltip.clear }))
 	end
 
 	---generate a constant combinator from the input list (item/fluid request lists)
 	local solid_items = ProductionPanel.get_elements(block, "ingredients", "item")
 	local solid_pipette_tooltip = GuiTooltipBlockPipette("tooltip.smart-pipette"):element(solid_items):append_information({ "helmod_button.combinator-solids" })
-	GuiElement.add(input_tool, GuiButton(self.classname, "block-combinator-solids", model.id, block.id, "ingredients"):sprite("menu", defines.sprites.item.black, defines.sprites.item.black):style("helmod_button_menu_sm"):tooltip(solid_pipette_tooltip))
+	GuiElement.add(input_tool, combinatorButton(self.classname, "block-combinator-solids", model.id, block.id, "ingredients"):sprite("menu", defines.sprites.item.black, defines.sprites.item.black):style("helmod_button_menu_sm"):tooltip(solid_pipette_tooltip))
 	local fluid_items = ProductionPanel.get_elements(block, "ingredients", "fluid")
 	local fluid_pipette_tooltip = GuiTooltipBlockPipette("tooltip.smart-pipette"):element(fluid_items):append_information({ "helmod_button.combinator-fluids" })
-	GuiElement.add(input_tool, GuiButton(self.classname, "block-combinator-fluids", model.id, block.id, "ingredients"):sprite("menu", defines.sprites.fluid.black, defines.sprites.fluid.black):style("helmod_button_menu_sm"):tooltip(fluid_pipette_tooltip))
+	GuiElement.add(input_tool, combinatorButton(self.classname, "block-combinator-fluids", model.id, block.id, "ingredients"):sprite("menu", defines.sprites.fluid.black, defines.sprites.fluid.black):style("helmod_button_menu_sm"):tooltip(fluid_pipette_tooltip))
 	local custom_pipette_tooltip = GuiTooltipBlockPipette("tooltip.smart-pipette"):append_information({ "helmod_button.combinator-select" })
 	if combinator_select_mode then
-		GuiElement.add(input_tool, GuiButton(self.classname, "block-combinator-select", model.id, block.id, "ingredients"):sprite("menu", defines.sprites.pipette.white, defines.sprites.pipette.black):style("helmod_button_menu_sm_selected"):tooltip(custom_pipette_tooltip))
+		GuiElement.add(input_tool, combinatorButton(self.classname, "block-combinator-select", model.id, block.id, "ingredients"):sprite("menu", defines.sprites.pipette.white, defines.sprites.pipette.black):style("helmod_button_menu_sm_selected"):tooltip(custom_pipette_tooltip))
 	else
-		GuiElement.add(input_tool, GuiButton(self.classname, "block-combinator-select", model.id, block.id, "ingredients"):sprite("menu", defines.sprites.pipette.black, defines.sprites.pipette.black):style("helmod_button_menu_sm"):tooltip(custom_pipette_tooltip))
+		GuiElement.add(input_tool, combinatorButton(self.classname, "block-combinator-select", model.id, block.id, "ingredients"):sprite("menu", defines.sprites.pipette.black, defines.sprites.pipette.black):style("helmod_button_menu_sm"):tooltip(custom_pipette_tooltip))
 	end
 
 	---input panel
@@ -917,8 +933,8 @@ end
 
 -------------------------------------------------------------------------------
 ---Update header
----@param model table
----@param block table
+---@param model ModelData
+---@param block BlockData
 function ProductionPanel:updateOutputBlock(model, block)
 	local combinator_select_mode = User.getParameter("combinator_select_mode") == "products"
 			
@@ -939,28 +955,28 @@ function ProductionPanel:updateOutputBlock(model, block)
 
 	output_tool.clear()
 	local all_visible = User.getParameter(BlockHeader.setting.products)
-	local filter = GuiButton(self.classname, BlockHeader.buttonArgs{action=BlockHeader.action.products, model_id=model.id, block_id=block.id})
+	local filter = blockButton(self.classname, BlockHeader.action.products, model.id, block.id)
 	if all_visible == true then
 		GuiElement.add(output_tool, filter:sprite(defines.sprite_type.menu, defines.sprites.filter.white, defines.sprites.filter.black):style(defines.styles.button.menu_sm_selected):tooltip({ BlockHeader.tooltip.filter }))
 	else
 		GuiElement.add(output_tool, filter:sprite(defines.sprite_type.menu, defines.sprites.filter.black, defines.sprites.filter.black):style(defines.styles.button.menu_sm):tooltip({ BlockHeader.tooltip.filter }))
 	end
 	if block_by_product ~= false then
-		GuiElement.add(output_tool, GuiButton(self.classname, BlockHeader.buttonArgs{action=BlockHeader.action.clear, model_id=model.id, block_id=block.id}):sprite(defines.sprite_type.menu, defines.sprites.eraser.black, defines.sprites.eraser.black):style(defines.styles.button.menu_sm):tooltip({ BlockHeader.tooltip.clear }))
+		GuiElement.add(output_tool, blockButton(self.classname, BlockHeader.action.clear, model.id, block.id):sprite(defines.sprite_type.menu, defines.sprites.eraser.black, defines.sprites.eraser.black):style(defines.styles.button.menu_sm):tooltip({ BlockHeader.tooltip.clear }))
 	end
 
 	---generate a constant combinator from the input list (item/fluid request lists)
 	local solid_items = ProductionPanel.get_elements(block, "products", "item")
 	local solid_pipette_tooltip = GuiTooltipBlockPipette("tooltip.smart-pipette"):element(solid_items):append_information({ "helmod_button.combinator-solids" })
-	GuiElement.add(output_tool, GuiButton(self.classname, "block-combinator-solids", model.id, block.id, "products"):sprite("menu", defines.sprites.item.black, defines.sprites.item.black):style("helmod_button_menu_sm"):tooltip(solid_pipette_tooltip))
+	GuiElement.add(output_tool, combinatorButton(self.classname, "block-combinator-solids", model.id, block.id, "products"):sprite("menu", defines.sprites.item.black, defines.sprites.item.black):style("helmod_button_menu_sm"):tooltip(solid_pipette_tooltip))
 	local fluid_items = ProductionPanel.get_elements(block, "products", "fluid")
 	local fluid_pipette_tooltip = GuiTooltipBlockPipette("tooltip.smart-pipette"):element(fluid_items):append_information({ "helmod_button.combinator-fluids" })
-	GuiElement.add(output_tool, GuiButton(self.classname, "block-combinator-fluids", model.id, block.id, "products"):sprite("menu", defines.sprites.fluid.black, defines.sprites.fluid.black):style("helmod_button_menu_sm"):tooltip(fluid_pipette_tooltip))
+	GuiElement.add(output_tool, combinatorButton(self.classname, "block-combinator-fluids", model.id, block.id, "products"):sprite("menu", defines.sprites.fluid.black, defines.sprites.fluid.black):style("helmod_button_menu_sm"):tooltip(fluid_pipette_tooltip))
 	local custom_pipette_tooltip = GuiTooltipBlockPipette("tooltip.smart-pipette"):append_information({ "helmod_button.combinator-select" })
 	if combinator_select_mode == true then
-		GuiElement.add(output_tool, GuiButton(self.classname, "block-combinator-select", model.id, block.id, "products"):sprite("menu", defines.sprites.pipette.white, defines.sprites.pipette.black):style("helmod_button_menu_sm_selected"):tooltip(custom_pipette_tooltip))
+		GuiElement.add(output_tool, combinatorButton(self.classname, "block-combinator-select", model.id, block.id, "products"):sprite("menu", defines.sprites.pipette.white, defines.sprites.pipette.black):style("helmod_button_menu_sm_selected"):tooltip(custom_pipette_tooltip))
 	else
-		GuiElement.add(output_tool, GuiButton(self.classname, "block-combinator-select", model.id, block.id, "products"):sprite("menu", defines.sprites.pipette.black, defines.sprites.pipette.black):style("helmod_button_menu_sm"):tooltip(custom_pipette_tooltip))
+		GuiElement.add(output_tool, combinatorButton(self.classname, "block-combinator-select", model.id, block.id, "products"):sprite("menu", defines.sprites.pipette.black, defines.sprites.pipette.black):style("helmod_button_menu_sm"):tooltip(custom_pipette_tooltip))
 	end
 
 	---ouput panel
@@ -1445,8 +1461,6 @@ function ProductionPanel:addRowActions(gui_table, model, parent, row, supportsQu
 		end
 		GuiElement.add(cell_action, rowButton(self.classname, "recipe-copy", model.id, parent.id, row.id):sprite("menu", defines.sprites.copy.black, defines.sprites.copy.black):style("helmod_button_menu_sm"):tooltip(tooltip_copy))
 	else
-		---@type ProductionBlockButton
-		local blockButton = GuiButton
 		local toggle = blockButton(self.classname, "block-unlink", model.id, row.id)
 		if Model.isUnlinkedBlock(row) then
 			GuiElement.add(cell_action, toggle:sprite("menu", defines.sprites.unplugged.black, defines.sprites.unplugged.black):style("helmod_button_menu_sm"):tooltip({"tooltip.unlink-element"}))
@@ -1699,7 +1713,7 @@ function ProductionPanel:addTableRowBlock(gui_table, model, parent, block)
 
 	local block_color = User.getThumbnailColor(defines.thumbnail_color.names.block_default)
 	if not (block_by_product) then block_color = User.getThumbnailColor(defines.thumbnail_color.names.block_reverted) end
-	GuiElement.add(cell_recipe, GuiCellBlock(self.classname, BlockMode.buttonArgs{action=BlockMode.action.icon, model_id=model.id, block_id=block.id}):element(block):infoIcon(block.type):tooltip(BlockMode.label.edit):color(block_color):byLimit(by_limit))
+	GuiElement.add(cell_recipe, blockCell(self.classname, BlockMode.action.icon, model.id, block.id):element(block):infoIcon(block.type):tooltip(BlockMode.label.edit):color(block_color):byLimit(by_limit))
 
 	---col energy
 	local cell_energy = GuiElement.add(gui_table, GuiTable(block.id, "energy"):column(1):style("helmod_table_list"))

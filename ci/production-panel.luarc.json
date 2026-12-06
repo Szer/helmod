@@ -5,6 +5,7 @@
     "assign-type-mismatch": "Error",
     "param-type-mismatch": "Error",
     "missing-fields": "Error",
-    "missing-parameter": "Error"
+    "missing-parameter": "Error",
+    "redundant-parameter": "Error"
   }
 }

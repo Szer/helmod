@@ -146,7 +146,7 @@
 ---@field pollution_limit number
 ---@field pollution_deep number
 ---@field is_done boolean
----@field base_time uint
+---@field base_time number Planning period in seconds
 ---@field contraint? ContraintData
 ---@field contraints? table<string, ContraintData>
 ---@field consumer boolean

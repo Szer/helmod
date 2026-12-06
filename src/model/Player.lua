@@ -1,7 +1,6 @@
 local CustomRecipeCategories = require "model.recipe.CustomRecipeCategories"
 local SiloRecipes = require "model.SiloRecipes"
 local EntityType = require "model.EntityType"
-local FixedRecipe = require "model.recipe.FixedRecipe"
 local OffshoreFluids = require "model.recipe.OffshoreFluids"
 -------------------------------------------------------------------------------
 ---Description of the module.
@@ -1100,68 +1099,33 @@ function Player.getAllProductionsCrafting(lua_recipe)
 end
 
 -------------------------------------------------------------------------------
----Return list of productions
----@param category string
+---@param category? string
 ---@param lua_recipe table
 ---@return table
 function Player.getProductionsCrafting(category, lua_recipe)
     local productions = {}
-    local rules_included, rules_excluded = Player.getRules("production-crafting")
-    if lua_recipe.name ~= nil and category == "fluid" then
-        for key, lua_entity in pairs(Player.getOffshorePumps()) do
-            if Player.canPumpFluid(lua_entity.name, lua_recipe.name) then
-                productions[lua_entity.name] = lua_entity
-            end
+    if lua_recipe.name and category == "fluid" then
+        local fluid = RecipePrototype(lua_recipe.name, defines.mod.recipes.fluid.name)
+        for name, pump in pairs(Player.getOffshorePumps()) do
+            if fluid:canUseMachine(name) then productions[name] = pump end
         end
-    else
-        local lua_entities = Player.getProductionMachines()
-        for key, lua_entity in pairs(lua_entities) do
-            local check = false
-            if category ~= nil then
-                if not (rules_included[category]) then
-                    ---standard recipe
-                    if lua_entity.crafting_categories ~= nil and lua_entity.crafting_categories[category] then
-                        local recipe_ingredient_count = RecipePrototype(lua_recipe, "recipe"):getIngredientCount()
-                        local factory_ingredient_count = EntityPrototype(lua_entity):getIngredientCount()
-                        --- check ingredient limitation
-                        if factory_ingredient_count >= recipe_ingredient_count then
-                            check = true
-                        end
-                        ---resolve rule excluded
-                        check = Player.checkRules(check, rules_excluded, "standard", lua_entity, false)
-                    end
-                else
-                    ---resolve rule included
-                    check = Player.checkRules(check, rules_included, category, lua_entity, true)
-                    ---resolve rule excluded
-                    check = Player.checkRules(check, rules_excluded, category, lua_entity, false)
-                end
-            else
-                --- take all production if category is nil
-                if lua_entity.group ~= nil and lua_entity.group.name == "production" then
-                    check = true
-                end
-            end
-            ---resource filter
-            if check then
-                if lua_recipe.name ~= nil then
-                    local lua_entity_filter = Player.getEntityPrototype(lua_recipe.name)
-                    if lua_entity_filter ~= nil then
-                        if lua_entity.resource_categories ~= nil and not (lua_entity.resource_categories[lua_entity_filter.resource_category]) then
-                            check = false
-                        elseif lua_entity.type == "mining-drill" and lua_entity_filter.mineable_properties and lua_entity_filter.mineable_properties.required_fluid then
-                            local fluidboxes = EntityPrototype(lua_entity):getFluidboxPrototypes()
-                            if #fluidboxes == 0 then
-                                check = false
-                            end
-                        end
-                    end
-                end
-            end
-            ---ok to add entity
-            if check and (lua_recipe.name == nil or FixedRecipe.allows(Player.getEntityPrototype(lua_entity.name), lua_recipe.type, lua_recipe.name)) then
-                productions[lua_entity.name] = lua_entity
-            end
+        return productions
+    end
+
+    local recipe = lua_recipe.name and RecipePrototype(lua_recipe)
+    local included, excluded = Player.getRules("production-crafting")
+    for _, machine in pairs(Player.getProductionMachines()) do
+        local visible = false
+        if category == nil then
+            visible = machine.group == "production"
+        elseif included[category] then
+            visible = Player.checkRules(false, included, category, machine, true)
+            visible = Player.checkRules(visible, excluded, category, machine, false)
+        elseif machine.crafting_categories and machine.crafting_categories[category] then
+            visible = Player.checkRules(true, excluded, "standard", machine, false)
+        end
+        if visible and (not recipe or recipe:canUseMachine(machine.name)) then
+            productions[machine.name] = machine
         end
     end
     return productions
@@ -1351,43 +1315,24 @@ function Player.getBoilers(fluid_name)
 end
 
 -------------------------------------------------------------------------------
----Return table of boiler recipes
----@return table
+---@param boiler LuaEntityPrototype
+---@return string input, string output
+function Player.getBoilerFluids(boiler)
+    local inlet = boiler.fluidbox_prototypes[1].filter
+    local output = "steam"
+    for _, box in pairs(boiler.fluidbox_prototypes) do
+        if box.filter and box.production_type == "output" then output = box.filter.name end
+    end
+    return inlet and inlet.name or "water", output
+end
+
+---@param recipe_prototype RecipePrototype
+---@return table<string, LuaEntityPrototype>
 function Player.getBoilersForRecipe(recipe_prototype)
     local boilers = {}
-
-    for boiler_name, boiler in pairs(Player.getBoilers()) do
-        ---Check temperature
-        if boiler.target_temperature ~= recipe_prototype.output_fluid_temperature then
-            goto continue
-        end
-
-        ---Check input fluid
-        local input_fluid = "water"
-        local fluidbox = boiler.fluidbox_prototypes[1]
-        if fluidbox.filter then
-            input_fluid = fluidbox.filter.name
-        end
-        if input_fluid ~= recipe_prototype.input_fluid_name then
-            goto continue
-        end
-
-        ---Check output fluid
-        local output_fluid = "steam"
-        for _, fluidbox in pairs(boiler.fluidbox_prototypes) do
-            if fluidbox.filter and fluidbox.production_type == "output" then
-                output_fluid = fluidbox.filter.name
-            end
-        end
-        if output_fluid ~= recipe_prototype.output_fluid_name then
-            goto continue
-        end
-
-        boilers[boiler_name] = boiler
-
-        ::continue::
+    for name, boiler in pairs(Player.getBoilers()) do
+        if recipe_prototype:canUseMachine(name) then boilers[name] = boiler end
     end
-
     return boilers
 end
 
@@ -1806,20 +1751,7 @@ function Player.getBoilerRecipes()
     local boilers = Player.getBoilers()
 
     for boiler_name, boiler in pairs(boilers) do
-        local input_fluid = "water"
-        local output_fluid = "steam"
-
-        local fluidbox = boiler.fluidbox_prototypes[1]
-        if fluidbox.filter then
-            input_fluid = fluidbox.filter.name
-        end
-
-        for _, fluidbox in pairs(boiler.fluidbox_prototypes) do
-            if fluidbox.filter and fluidbox.production_type == "output" then
-                output_fluid = fluidbox.filter.name
-            end
-        end
-
+        local input_fluid, output_fluid = Player.getBoilerFluids(boiler)
         if input_fluid ~= nil and output_fluid ~= nil then
             local ingredients = { { name = input_fluid, type = "fluid", amount = 1 } }
             local fluid_prototype = FluidPrototype(output_fluid)

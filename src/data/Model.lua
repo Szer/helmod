@@ -1,5 +1,3 @@
-local Orbit = require "model.Orbit"
-local FixedRecipe = require "model.recipe.FixedRecipe"
 ------------------------------------------------------------------------------
 ---Description of the module.
 ---@class Model
@@ -613,12 +611,8 @@ end
 ---@return boolean assigned
 function Model.setFactory(recipe, factory_name, factory_quality, factory_fuel, factory_fuel_quality)
   if recipe == nil then return false end
+  if not RecipePrototype(recipe):canUseMachine(factory_name) then return false end
   local factory_prototype = EntityPrototype(factory_name)
-  local machine = factory_prototype:native()
-  if machine == nil or not FixedRecipe.allows(machine, recipe.type, recipe.name) then return false end
-
-  if recipe.type == defines.mod.recipes.orbit.name and not Orbit.canLaunch(machine, recipe.name) then return false end
-
   if factory_quality == "" then factory_quality = nil end
   if recipe.factory == nil then
     recipe.factory = Model.newFactory()

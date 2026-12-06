@@ -8,7 +8,6 @@ local SiloRecipes = require "model.SiloRecipes"
 local TemperatureSupply = require "math.balance.TemperatureSupply"
 local FusionSupply = require "data.FusionSupply"
 local BoilerRouting = require "data.BoilerRouting"
-local FixedRecipe = require "model.recipe.FixedRecipe"
 local SheetPlanner = require "data.SheetPlanner"
 local Orbit = require "model.Orbit"
 require "math.Matrix"
@@ -866,27 +865,23 @@ function ModelCompute.canRunRecipe(recipe)
     return true
 end
 
-----@param recipe RecipeData
+---@param recipe RecipeData
 ---@param seconds number Planning period in seconds
 ---@param parameters ParametersData?
 function ModelCompute.prepareRecipeFactory(recipe, seconds, parameters)
     local factory = recipe.factory
     recipe.unbuildable = nil
-    local machine = factory and Player.getEntityPrototype(factory.name)
-    local compatible = FixedRecipe.allows(machine, recipe.type, recipe.name)
-    if recipe.type == defines.mod.recipes.fluid.name and factory then
-        compatible = Player.canPumpFluid(factory.name, recipe.name)
-    end
-    if not compatible then
-        local replacement = Model.getDefaultPrototypeFactory(RecipePrototype(recipe))
-        if replacement then
-            Model.setFactory(recipe, replacement, factory and factory.quality)
-        else
+    local prototype = RecipePrototype(recipe)
+    if prototype:isSupportFactory() and (not factory or not prototype:canUseMachine(factory.name)) then
+        local replacement = Model.getDefaultPrototypeFactory(prototype)
+        if not replacement or not Model.setFactory(recipe, replacement, factory and factory.quality) then
             recipe.unbuildable = true
+        else
+            prototype = RecipePrototype(recipe)
         end
     end
     recipe.base_time = seconds
-    ModelCompute.computeModuleEffects(recipe, parameters)
+    ModelCompute.computeModuleEffects(recipe, parameters, prototype)
     if recipe.type == defines.mod.recipes.energy.name then
         ModelCompute.computeEnergyFactory(recipe)
     else
@@ -898,12 +893,12 @@ end
 ---Compute module effects of factory
 ---@param recipe RecipeData
 ---@param parameters ParametersData?
+---@param recipe_prototype RecipePrototype
 ---@return RecipeData
-function ModelCompute.computeModuleEffects(recipe, parameters)
+function ModelCompute.computeModuleEffects(recipe, parameters, recipe_prototype)
     if recipe.factory == nil then return end
     local factory = recipe.factory
     local factory_prototype = EntityPrototype(factory)
-    local recipe_prototype = RecipePrototype(recipe)
     --- apply base effect
     local effect_receiver = factory_prototype:getEffectReveiver()
     factory.effects = {

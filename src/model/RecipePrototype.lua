@@ -95,7 +95,12 @@ RecipePrototype = newclass(Prototype, function(base, object, object_type)
             if type(object) == "table" then
                 factory = object.factory
             end
-            Prototype.init(base, Orbit.recipe(base.object_name, factory))
+            local shipment = Orbit.recipe(base.object_name, factory)
+            if shipment == nil and factory ~= nil then
+                -- A stale silo must not prevent the shipment from reaching machine selection.
+                shipment = Orbit.recipe(base.object_name)
+            end
+            Prototype.init(base, shipment)
             base.is_support_quality = Player.hasFeatureQuality()
         elseif base.lua_type == defines.mod.recipes.rocket.name then
             local recipe = Player.getRocketRecipe(base.object_name)
@@ -127,74 +132,73 @@ RecipePrototype = newclass(Prototype, function(base, object, object_type)
     end
 end)
 
---- Return allowed machines
+---Machine capability is independent of picker visibility and user preferences.
+---@param name string
+---@return boolean
+function RecipePrototype:canUseMachine(name)
+    local factory = EntityPrototype(name)
+    local machine = factory:native()
+    if machine == nil or not self:isSupportFactory() then return false end
+    local kind = self.lua_type
+    local kinds = defines.mod.recipes
+    if kind == kinds.orbit.name then return Orbit.canLaunch(machine, self.object_name) end
+    if self.lua_prototype == nil then return false end
+    if kind == kinds.energy.name then return name == self.object_name end
+    if kind == kinds.fluid.name then return Player.canPumpFluid(name, self.object_name) end
+    if kind == kinds.boiler.name then
+        if machine.type ~= "boiler" or machine.target_temperature ~= self.output_fluid_temperature then return false end
+        local input, output = Player.getBoilerFluids(machine)
+        return input == self.input_fluid_name and output == self.output_fluid_name
+    end
+    if kind == kinds.resource.name then
+        if machine.type ~= "mining-drill" and machine.type ~= "character" then return false end
+        local resource = Player.getEntityPrototype(self.object_name)
+        if resource == nil then return false end
+        if machine.resource_categories and not machine.resource_categories[resource.resource_category] then return false end
+        local mining = resource.mineable_properties
+        return not mining or not mining.required_fluid or #machine.fluidbox_prototypes > 0
+    end
+    if kind == kinds.technology.name then return machine.type == "lab" end
+    if kind == kinds.rocket.name then return machine.type == EntityType.rocketSilo end
+    if kind == kinds.agricultural.name then
+        if machine.type ~= "agricultural-tower" then return false end
+        if machine.accepted_seeds == nil then return true end
+        for _, seed in pairs(machine.accepted_seeds) do
+            if seed == self.lua_prototype.name then return true end
+        end
+        return false
+    end
+
+    if not FixedRecipe.allows(machine, kind, self.object_name) then return false end
+    local categories = factory:getCraftingCategories()
+    for _, category in pairs(self:getAllCategories()) do
+        if categories[category] then
+            local slots = factory:getIngredientCount()
+            local ingredients = self.lua_prototype.ingredients
+            return not ingredients or #ingredients <= slots or self:getIngredientCount() <= slots
+        end
+    end
+    return false
+end
+
 ---@return table
 function RecipePrototype:getAllowedMachines()
-    if self.lua_type == "orbit" then
-        return Orbit.machines(self.object_name)
-    end
-    local all_productions = {}
-    if self.lua_type == defines.mod.recipes.energy.name then
-        all_productions[self.lua_prototype.name] = self.lua_prototype
-    elseif self.lua_type == defines.mod.recipes.boiler.name then
-        all_productions = Player.getBoilersForRecipe(self)
-    else
-        local recipe_ingredient_count = self:getIngredientCount()
-        local all_ready = {}
-        local categories = self:getAllCategories()
-        local categories_machines = Player.getCategoriesMachines()
-        for _, category in pairs(categories) do
-            local productions = categories_machines[category]
-            if productions ~= nil then
-                for _, production in pairs(productions) do
-                    if all_ready[production.name] == nil  then
-                        local is_valid = false
-                        local factory_prototype = EntityPrototype(production)
-                        local factory_ingredient_count = factory_prototype:getIngredientCount()
-                        --- check ingredient limitation
-                        if factory_ingredient_count >= recipe_ingredient_count and FixedRecipe.allows(factory_prototype:native(), self.lua_type, self.object_name) then
-                            is_valid = true
-                        end
-                        if is_valid and self.lua_type == defines.mod.recipes.fluid.name then
-                            is_valid = Player.canPumpFluid(production.name, self.object_name)
-                        end
-                        --- check mineable require
-                        if self.lua_prototype.name ~= nil and self.lua_type == defines.mod.recipes.resource.name then
-                            local lua_entity_filter = Player.getEntityPrototype(self.lua_prototype.name)
-                            if lua_entity_filter ~= nil then
-                                if production.resource_categories ~= nil and not (production.resource_categories[lua_entity_filter.resource_category]) then
-                                    is_valid = false
-                                elseif lua_entity_filter.mineable_properties and lua_entity_filter.mineable_properties.required_fluid then
-                                    local fluidboxes = factory_prototype:getFluidboxPrototypes()
-                                    if #fluidboxes == 0 then
-                                        is_valid = false
-                                    end
-                                end
-                            end
-                        end
-                        --- check agricultural seed limitation
-                        if is_valid and self.lua_type == defines.mod.recipes.agricultural.name then
-                            local accepted_seeds = factory_prototype:native().accepted_seeds
-                            if accepted_seeds ~= nil then
-                                is_valid = false
-                                for _, seed_name in pairs(accepted_seeds) do
-                                    if seed_name == self.lua_prototype.name then
-                                        is_valid = true
-                                        break
-                                    end
-                                end
-                            end
-                        end
-                        if is_valid == true then
-                            table.insert(all_productions, production)
-                            all_ready[production.name] = true
-                        end
-                    end
-                end
+    local kinds = defines.mod.recipes
+    if self.lua_type == kinds.orbit.name then return Orbit.machines(self.object_name) end
+    if self.lua_type == kinds.boiler.name then return Player.getBoilersForRecipe(self) end
+    if self.lua_type == kinds.energy.name then return {[self.object_name]=self.lua_prototype} end
+
+    local machines, seen = {}, {}
+    local categories = Player.getCategoriesMachines()
+    for _, category in pairs(self:getAllCategories()) do
+        for name, production in pairs(categories[category] or {}) do
+            if not seen[name] and self:canUseMachine(name) then
+                table.insert(machines, production)
+                seen[name] = true
             end
         end
     end
-    return all_productions
+    return machines
 end
 
 -------------------------------------------------------------------------------
@@ -310,7 +314,7 @@ end
 ---@return {[uint]:string}
 function RecipePrototype:getAllCategories()
     if self.lua_prototype ~= nil then
-        if self.lua_prototype.type == "recipe" then
+        if self.lua_prototype.type == "recipe" or self.lua_type == defines.mod.recipes.burnt.name then
             if self.is_customized then
                 return CustomRecipeCategories.read(self.lua_prototype, defines.mod.recipe_customized_category)
             end
@@ -327,7 +331,7 @@ end
 
 -------------------------------------------------------------------------------
 ---Return products array of Prototype (duplicates are combined into one entry)
----@param factory table
+---@param factory? table
 ---@return table
 function RecipePrototype:getProducts(factory)
     local raw_products = self:getRawProducts(factory)
@@ -562,7 +566,7 @@ end
 
 -------------------------------------------------------------------------------
 ---Return products array of Prototype (may contain duplicate products)
----@param factory table
+---@param factory? table
 ---@return table
 function RecipePrototype:getRawProducts(factory)
     if self.lua_prototype ~= nil then
@@ -579,7 +583,7 @@ end
 
 -------------------------------------------------------------------------------
 ---Return products array of Prototype (may contain duplicate products)
----@param factory table
+---@param factory? table
 ---@return table
 function RecipePrototype:getEnergyProducts(factory)
     if self.lua_prototype ~= nil then
@@ -648,8 +652,8 @@ function RecipePrototype:getEnergyProducts(factory)
 end
 
 -------------------------------------------------------------------------------
----Return products array of Prototype (may contain duplicate products)
----@param factory table
+---Return recipe ingredients before factory adjustments.
+---@param factory? table
 ---@return table
 function RecipePrototype:getRawIngredients(factory)
     if self.lua_type == "orbit" then
@@ -732,7 +736,7 @@ end
 ---@return number
 function RecipePrototype:getIngredientCount()
     local count = 0
-    local ingredients = self:getIngredients()
+    local ingredients = self:getRawIngredients()
     if self.lua_prototype ~= nil and ingredients ~= nil then
         for _, lua_ingredient in pairs(ingredients) do
             if Product(lua_ingredient):getType() == "item" then
@@ -949,11 +953,6 @@ function RecipePrototype:getHidden()
             local fluid = Player.getFluidPrototype(self.lua_prototype.name)
             if fluid ~= nil then
                 return fluid.hidden
-            end
-            return false
-        elseif self.lua_type == defines.mod.recipes.boiler.name then
-            for _, entity in pairs(Player.getBoilersForRecipe(self.lua_prototype.name)) do
-                return false
             end
             return false
         end

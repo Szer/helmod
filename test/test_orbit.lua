@@ -2,6 +2,7 @@ local checkFusionNeighbours = require "test_fusion_neighbours"
 local checkSelectableSilo = require "test_selectable_silo"
 local checkBoilerInlet = require "test_boiler_inlet"
 local checkTemperatureSupply = require "test_temperature_supply"
+local checkMachineCompatibility = require "test_machine_compatibility"
 local checkFixedRecipe = require "test_fixed_recipe"
 local check_electricity = require "test_electricity"
 local check_nested = require "test_nested_intermediates"
@@ -66,7 +67,7 @@ local function checkOffshoreExtraction()
     local _, other_acid = ModelBuilder.addRecipeIntoProductionBlock(second, second.block_root, "sulfuric-acid", "fluid")
     assert(other_acid.factory.name == "test-acid-pump" and other_acid.factory.quality == "uncommon", "keep a compatible default")
     User.setParameter("default_factory", old_defaults)
-    Model.setFactory(water, "test-acid-pump", "uncommon")
+    water.factory.name, water.factory.quality = "test-acid-pump", "uncommon"
     ModelCompute.update(model)
     assert(water.factory.name == "offshore-pump" and water.factory.quality == "uncommon", "repair saved incompatible pump")
     assert(acid.factory.name == "test-acid-pump" and block.products["sulfuric-acid"].input == 600)
@@ -229,6 +230,7 @@ local function check(background)
     checkBoilerInlet()
     checkTemperatureSupply()
     checkFixedRecipe()
+    checkMachineCompatibility()
     checkOffshoreExtraction()
     checkSplitCoalReturn()
     check_electricity()

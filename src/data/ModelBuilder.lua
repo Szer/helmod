@@ -42,37 +42,13 @@ function ModelBuilder.addRecipeIntoProductionBlock(model, block, recipe_name, re
         if recipe_prototype:isSupportFactory() then
             if recipe_type ~= "energy" then
                 local default_factory = User.getDefaultFactory(ModelRecipe)
-                local is_match = false
-                if default_factory ~= nil then
-                    local factory_prototype = EntityPrototype(default_factory.name)
-                    local factory_categories = factory_prototype:getCraftingCategories()
-                    local recipe_categories = recipe_prototype:getAllCategories()
-                    for _, recipe_category in pairs(recipe_categories) do
-                        if factory_categories[recipe_category] then
-                            is_match = true
-                            break
-                        end
-                    end
-                    if recipe_type == "orbit" and recipe_prototype:getAllowedMachines()[default_factory.name] ~= nil then
-                        is_match = true
-                    end
-                    if recipe_type == defines.mod.recipes.fluid.name then
-                        is_match = Player.canPumpFluid(default_factory.name, recipe_name)
-                    end
-                    if is_match == true then
-                        is_match = Model.setFactory(ModelRecipe, default_factory.name, default_factory.quality, default_factory.fuel, default_factory.fuel_quality)
-                        if is_match then
-                            ModelRecipe.factory.rocket_part_recipe = default_factory.rocket_part_recipe
-                            ModelBuilder.setFactoryModulePriority(ModelRecipe, default_factory.module_priority)
-                        end
-                    end
-                end
-
-                if is_match == false then
-                    local default_factory_name = Model.getDefaultPrototypeFactory(recipe_prototype)
-                    if default_factory_name ~= nil then
-                        Model.setFactory(ModelRecipe, default_factory_name)
-                    end
+                if default_factory and Model.setFactory(ModelRecipe, default_factory.name, default_factory.quality,
+                    default_factory.fuel, default_factory.fuel_quality) then
+                    ModelRecipe.factory.rocket_part_recipe = default_factory.rocket_part_recipe
+                    ModelBuilder.setFactoryModulePriority(ModelRecipe, default_factory.module_priority)
+                else
+                    local name = Model.getDefaultPrototypeFactory(recipe_prototype)
+                    if name then Model.setFactory(ModelRecipe, name) end
                 end
 
                 local default_beacons = User.getDefaultBeacons(ModelRecipe)
@@ -530,38 +506,19 @@ end
 ---@param block BlockData
 ---@param current_recipe RecipeData
 function ModelBuilder.setFactoryBlock(block, current_recipe)
-    if current_recipe ~= nil then
-        local default_factory_mode = User.getParameter("default_factory_mode")
-        local factory_prototype = EntityPrototype(current_recipe.factory.name)
-        local factory_categories = factory_prototype:getCraftingCategories()
-        local factory_ingredient_count = factory_prototype:getIngredientCount()
-        for _, child in pairs(block.children) do
-            if child.children == nil then -- not a block
-                local recipe = child
-                if recipe ~= current_recipe then
-                    local prototype_recipe = RecipePrototype(recipe)
-                    local recipe_categories = prototype_recipe:getAllCategories()
-                    local recipe_ingredient_count = prototype_recipe:getIngredientCount()
-                    --- check ingredient limitation
-                    local is_match = false
-                    if recipe.type == defines.mod.recipes.orbit.name then
-                        is_match = current_recipe.type == recipe.type
-                    elseif factory_ingredient_count >= recipe_ingredient_count
-                        and (default_factory_mode ~= "category" or prototype_recipe:getCategory() == RecipePrototype(current_recipe):getCategory()) then
-                        for _, recipe_category in pairs(recipe_categories) do
-                            if factory_categories[recipe_category] then
-                                is_match = true
-                                break
-                            end
-                        end
-                    end
-                    if is_match and Model.setFactory(recipe, current_recipe.factory.name, current_recipe.factory.quality, current_recipe.factory.fuel) then
-                        if recipe.type == defines.mod.recipes.orbit.name then
-                            recipe.factory.rocket_part_recipe = current_recipe.factory.rocket_part_recipe
-                        end
-                        ModelBuilder.setFactoryModulePriority(recipe, current_recipe.factory.module_priority)
-                    end
+    if not current_recipe or not current_recipe.factory then return end
+    local factory = current_recipe.factory
+    local category_only = User.getParameter("default_factory_mode") == "category"
+    local category = RecipePrototype(current_recipe):getCategory()
+    for _, recipe in pairs(block.children) do
+        if not Model.isBlock(recipe) and recipe ~= current_recipe then
+            local in_scope = not category_only or RecipePrototype(recipe):getCategory() == category
+            if recipe.type == defines.mod.recipes.orbit.name then in_scope = current_recipe.type == recipe.type end
+            if in_scope and Model.setFactory(recipe, factory.name, factory.quality, factory.fuel) then
+                if recipe.type == defines.mod.recipes.orbit.name then
+                    recipe.factory.rocket_part_recipe = factory.rocket_part_recipe
                 end
+                ModelBuilder.setFactoryModulePriority(recipe, factory.module_priority)
             end
         end
     end

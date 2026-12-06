@@ -284,7 +284,7 @@ end
 ---@param debug boolean
 ---@param by_factory boolean
 ---@param time number
----@return Matrix, {[integer] : Matrix}
+---@return Matrix, MatrixStep[]
 function SolverMatrixSimplex.solve_matrix(self, Mbase, debug, by_factory, time)
 	if Mbase ~= nil then
 		local num_loop = 0

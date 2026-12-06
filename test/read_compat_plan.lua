@@ -117,11 +117,23 @@ script.on_nth_tick(1, function()
     local battery = Model.newModel()
     ModelBuilder.copyModel(battery, assert(Converter.read(storage.compat_battery_export)))
     assert(battery.with_energy == false, "an accumulator input alone cannot identify linked machine demand")
+    local fixed = assert(Converter.read(storage.compat_fixed.export))
+    local importedFixed = Model.newModel()
+    importedFixed.time = fixed.time
+    ModelBuilder.copyModel(importedFixed, fixed)
+    local savedFixed = assert(storage.models[storage.compat_fixed.id])
     local oil = Model.newModel()
     ModelBuilder.copyModel(oil, assert(Converter.read(storage.compat_oil_export)))
     local previous = User.getParameter("solver_selected")
     for _, solver in ipairs({defines.constant.solvers.default, defines.constant.solvers.matrix}) do
         User.setParameter("solver_selected", solver)
+        for _, sheet in ipairs({savedFixed, importedFixed}) do
+            ModelCompute.updateNow(sheet)
+            local block = sheet.block_root
+            assert(block.by_factory and sheet.time == 60 and Model.firstChild(block.children).factory.input == 2.5)
+            assert(block.products["iron-gear-wheel"].amount == 225 and block.ingredients["iron-plate"].amount == 450,
+                solver .. " must preserve fixed production per minute")
+        end
         for _, sheet in ipairs({storage.models[storage.compat_oil_id], oil}) do
             ModelCompute.updateNow(sheet)
             local root = sheet.block_root

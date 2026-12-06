@@ -156,6 +156,7 @@
 ---@field effects ModuleEffectsData
 
 ---@class ObjectiveData
+---@field used? boolean
 ---@field key string
 ---@field value number
 
@@ -193,7 +194,7 @@
 ---@field matrix_supplies? table<string,boolean>
 ---@field products_linked {[string] : boolean}
 ---@field blocks_linked {[string] : BlockData}
----@field runtimes {[uint] : Matrix}
+---@field runtimes? MatrixStep[]
 ---@field contraint? ContraintData
 ---@field contraints? table<string, ContraintData>
 ---@field summary any

@@ -2,6 +2,22 @@ local function near(actual, expected)
     assert(actual and math.abs(actual - expected) < 0.001, ("expected %g, got %s"):format(expected, tostring(actual)))
 end
 
+---@param source ModelData
+local function checkConstraintSides(source)
+    local sheet = Model.newModel()
+    ModelBuilder.copyModel(sheet, source)
+    local block = sheet.block_root
+    local row = Model.firstChild(block.children)
+    local old = {name="test-condensate", type="fluid", temperature=100}
+    ModelBuilder.updateChildContraint(row, {type="master", side="products", item=old})
+    ModelBuilder.updateChildContraint(block, {type="exclude", side="ingredients", item=old})
+    ModelCompute.updateNow(sheet)
+    local output = assert(row.contraints["test-condensate#70"])
+    assert(output.side == "products" and output.item.temperature == 70 and row.contraints["test-condensate#100"] == nil)
+    local input = assert(block.contraints["test-condensate#100"])
+    assert(input.side == "ingredients" and input.item.temperature == 100 and block.contraints["test-condensate#70"] == nil)
+end
+
 -- Run generators at full electrical load and sample the isolated fluid boxes one second apart.
 return function(saved, imported)
     local surface = game.surfaces[1]
@@ -63,6 +79,7 @@ return function(saved, imported)
         near(rigs[1].spent, 7.5)
         check(saved, rigs[1])
         check(imported, rigs[1])
+        checkConstraintSides(saved)
         if storage.compat_condensate_export then
             local targeted = Model.newModel()
             ModelBuilder.copyModel(targeted, assert(Converter.read(storage.compat_condensate_export)))

@@ -192,3 +192,8 @@ reactor.name = "test-warm-reactor"
 reactor.output_fluid_box.filter = plasma.name
 reactor.target_temperature, reactor.neighbour_bonus, reactor.burner.effectivity = 1500000, 0.5, 0.5
 data:extend{plasma, reactor}
+
+local restricted = table.deepcopy(data.raw.recipe["iron-gear-wheel"])
+restricted.name = "test-restricted-gear"
+restricted.allowed_module_categories = {"efficiency"}
+data:extend{restricted}

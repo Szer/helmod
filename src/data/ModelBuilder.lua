@@ -8,7 +8,20 @@ local ModelBuilder = {
     classname = "HMModelBuilder"
 }
 
--------------------------------------------------------------------------------
+---@param recipe RecipeData
+---@param factory FactoryData
+---@return boolean applied
+local function applyFactory(recipe, factory)
+    if not Model.setFactory(recipe, factory.name, factory.quality, factory.fuel, factory.fuel_quality) then
+        return false
+    end
+    if recipe.type == defines.mod.recipes.orbit.name or recipe.type == defines.mod.recipes.rocket.name then
+        recipe.factory.rocket_part_recipe = factory.rocket_part_recipe
+    end
+    ModelBuilder.setFactoryModulePriority(recipe, factory.module_priority)
+    return true
+end
+
 ---Add a recipe into production block
 ---@param model ModelData
 ---@param block BlockData
@@ -42,11 +55,7 @@ function ModelBuilder.addRecipeIntoProductionBlock(model, block, recipe_name, re
         if recipe_prototype:isSupportFactory() then
             if recipe_type ~= "energy" then
                 local default_factory = User.getDefaultFactory(ModelRecipe)
-                if default_factory and Model.setFactory(ModelRecipe, default_factory.name, default_factory.quality,
-                    default_factory.fuel, default_factory.fuel_quality) then
-                    ModelRecipe.factory.rocket_part_recipe = default_factory.rocket_part_recipe
-                    ModelBuilder.setFactoryModulePriority(ModelRecipe, default_factory.module_priority)
-                else
+                if not default_factory or not applyFactory(ModelRecipe, default_factory) then
                     local name = Model.getDefaultPrototypeFactory(recipe_prototype)
                     if name then Model.setFactory(ModelRecipe, name) end
                 end
@@ -514,12 +523,7 @@ function ModelBuilder.setFactoryBlock(block, current_recipe)
         if not Model.isBlock(recipe) and recipe ~= current_recipe then
             local in_scope = not category_only or RecipePrototype(recipe):getCategory() == category
             if recipe.type == defines.mod.recipes.orbit.name then in_scope = current_recipe.type == recipe.type end
-            if in_scope and Model.setFactory(recipe, factory.name, factory.quality, factory.fuel) then
-                if recipe.type == defines.mod.recipes.orbit.name then
-                    recipe.factory.rocket_part_recipe = factory.rocket_part_recipe
-                end
-                ModelBuilder.setFactoryModulePriority(recipe, factory.module_priority)
-            end
+            if in_scope then applyFactory(recipe, factory) end
         end
     end
 end
@@ -587,7 +591,6 @@ function ModelBuilder.setBeaconBlock(block, current_recipe)
                         if current_recipe.beacons ~= nil then
                             for key, current_beacon in pairs(current_recipe.beacons) do
                                 local beacon = Model.addBeacon(recipe, current_beacon.name, current_beacon.quality, current_beacon.combo,current_beacon.per_factory, current_beacon.per_factory_constant)
-                                -- ! apply on child recipe not the current recipe
                                 ModelBuilder.setBeaconModulePriority(beacon, recipe, current_beacon.module_priority)
                             end
                         end
@@ -626,7 +629,7 @@ function ModelBuilder.setBeaconModuleBlock(block, current_recipe)
                         and #recipe.beacons == #current_recipe.beacons then
                         for index, current_beacon in pairs(current_recipe.beacons) do
                             local beacon = recipe.beacons[index]
-                            ModelBuilder.setBeaconModulePriority(beacon, current_recipe, current_beacon.module_priority)
+                            ModelBuilder.setBeaconModulePriority(beacon, recipe, current_beacon.module_priority)
                         end
                     end
                 end

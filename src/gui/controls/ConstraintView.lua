@@ -9,9 +9,7 @@ ConstraintView.action = {
 }
 
 ConstraintView.kind = require "math.balance.ConstraintKind"
-
----@enum ConstraintSide
-ConstraintView.side = {products = "products", ingredients = "ingredients"}
+ConstraintView.side = require "math.balance.ConstraintSide"
 
 ConstraintView.noTarget = "none"
 

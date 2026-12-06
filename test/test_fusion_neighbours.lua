@@ -77,6 +77,16 @@ local function nested()
     reactor.factory.fusion_neighbours = nil
     ModelCompute.updateNow(model)
     near(generator.factory.count, 4, "resetting a nested supply removes its bonus")
+
+    local _, pair = ModelBuilder.addRecipeIntoProductionBlock(model, child, "fusion-reactor", "energy")
+    pair.factory.fusion_neighbours = 1
+    child.by_factory = true
+    ModelBuilder.updateFactoryNumber(reactor, 1)
+    ModelBuilder.updateFactoryNumber(pair, 2)
+    ModelCompute.updateNow(model)
+    near(root.ingredients["fluoroketone-cold"].amount, 8, "coolant for the nested mixture")
+    near(generator.factory.fusion_inlet_auto, 5e6 / 3, "mixture exported by the reactor block")
+    near(generator.factory.count, 20 / 3, "generator count for the nested mixture")
 end
 
 local function modded()

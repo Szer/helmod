@@ -94,6 +94,23 @@ script.on_init(function()
     storage.compat_oil_id = oil.id
     storage.compat_oil_export = Converter.write(oil)
 
+    local steam = Model.newModel()
+    local boilers, boiler = ModelBuilder.addRecipeIntoProductionBlock(steam, steam.block_root, "water->steam#165", "boiler")
+    Model.setFactory(boiler, "boiler", "normal", "coal")
+    ModelBuilder.addRecipeIntoProductionBlock(steam, boilers, "water", "fluid")
+    ModelCompute.update(steam)
+    boilers.products["steam#165"].input = 60
+    ModelCompute.update(steam)
+    storage.compat_steam = {id=steam.id, export=Converter.write(steam)}
+
+    local fusion = Model.newModel()
+    local reactors, reactor = ModelBuilder.addRecipeIntoProductionBlock(fusion, fusion.block_root, "fusion-reactor", "energy")
+    if script.mod_name == "helmod-fork" then reactor.factory.fusion_neighbours = 1 end
+    ModelCompute.update(fusion)
+    reactors.products["fusion-plasma"].input = 8
+    ModelCompute.update(fusion)
+    storage.compat_fusion = {id=fusion.id, export=Converter.write(fusion), temperature=script.mod_name == "helmod" and 1e6 or 2e6}
+
     local generator = Model.newModel()
     local plant, engine = ModelBuilder.addRecipeIntoProductionBlock(generator, generator.block_root, "test-condenser", "energy")
     engine.factory.fuel = {name="test-exhaust-steam", temperature=165}

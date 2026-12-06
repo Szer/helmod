@@ -34,11 +34,16 @@ local function single(matrix)
     rates(block, boiler, 138.461538, 0.195)
 end
 
-local function nestedSupply()
-    local model, block, boiler = plan(false)
-    local child = Model.newBlock(model, {name="test-warm-water", type="recipe"})
+local function supplyBlock(model, block, name)
+    local child = Model.newBlock(model, {name=name, type="recipe"})
     child.parent_id, child.index = block.id, table_size(block.children)
     block.children[child.id], model.blocks[child.id] = child, child
+    return child
+end
+
+local function nestedSupply()
+    local model, block, boiler = plan(false)
+    local child = supplyBlock(model, block, "test-warm-water")
     supply(model, child, "test-warm-water")
     ModelCompute.update(model)
     rates(block, boiler, 138.461538, 0.195)
@@ -48,10 +53,12 @@ local function nestedSupply()
     rates(block, boiler, 60, 0.45)
 end
 
-local function mixed(matrix)
+local function mixed(matrix, nested)
     local model, block, boiler = plan(matrix)
     local cold = supply(model, block, "test-cold-water-coproduct")
-    local hot = supply(model, block, "test-hot-water-coproduct")
+    local hotBlock = block
+    if nested then hotBlock = supplyBlock(model, block, "test-hot-water-coproduct") end
+    local hot = supply(model, hotBlock, "test-hot-water-coproduct")
     ModelCompute.update(model)
     for _, mix in ipairs({
         {cold=3, hot=3, steam=83.720930, coal=0.3225},
@@ -62,7 +69,7 @@ local function mixed(matrix)
         if not matrix then cold.production = mix.cold / 6 end
         ModelCompute.update(model)
         near(cold.count, mix.cold, "cold water per second")
-        near(hot.count, mix.hot, "hot water per second")
+        near(hot.count_deep, mix.hot, "hot water per second")
         rates(block, boiler, mix.steam, mix.coal)
     end
 end
@@ -156,7 +163,8 @@ end
 local function check()
     for _, matrix in ipairs({false, true}) do
         single(matrix)
-        mixed(matrix)
+        mixed(matrix, false)
+        mixed(matrix, true)
     end
     ambiguous()
     nestedSupply()

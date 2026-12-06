@@ -130,6 +130,22 @@ script.on_nth_tick(1, function()
         end
     end
     User.setParameter("solver_selected", previous)
+    for _, sample in ipairs({storage.compat_steam, storage.compat_fusion}) do
+        local pasted = Model.newModel()
+        ModelBuilder.copyModel(pasted, assert(Converter.read(sample.export)))
+        for _, sheet in ipairs({storage.models[sample.id], pasted}) do
+            ModelCompute.updateNow(sheet)
+            local block = sheet.block_root
+            if sample.temperature then
+                local plasma = block.products["fusion-plasma"]
+                assert(plasma.amount == 8 and plasma.fusion_temperature == sample.temperature, "legacy plasma supply")
+                assert(block.ingredients["fluoroketone-cold"].amount == 8, "legacy coolant demand")
+            else
+                assert(block.products["steam#165"].amount == 60, "legacy steam target")
+                assert(math.abs(block.ingredients.coal.amount - 0.45) < 1e-8, "legacy boiler fuel")
+            end
+        end
+    end
     local generator = assert(Converter.read(storage.compat_generator_export))
     local importedGenerator = Model.newModel()
     importedGenerator.time = generator.time

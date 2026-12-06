@@ -1,3 +1,4 @@
+local RowConstraints = require "math.RowConstraints"
 local GeneratorTargets = require "data.GeneratorTargets"
 local MaterialBalance = require "math.balance.MaterialBalance"
 local MatrixSupplies = require "model.MatrixSupplies"
@@ -636,6 +637,7 @@ function ModelCompute.prepareBlockElements(block, inlets, plasmaKeys, with_energ
         for _, child in spairs(children, sorter) do
             -- necessary otherwise need_candidat_objective remains false
             child.need_candidat_objective = true
+            child.contraints = RowConstraints.read(child)
             local is_block = Model.isBlock(child)
             local child_products = nil
             local child_ingredients = nil

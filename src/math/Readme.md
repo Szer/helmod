@@ -57,7 +57,7 @@ This stores all values for a recipe
 ```
 ---@class MatrixRowParameters
 ---@field base string
----@field contraint table
+---@field contraints? table<string, ContraintData>
 ---@field factory_count number
 ---@field factory_speed number
 ---@field recipe_count number

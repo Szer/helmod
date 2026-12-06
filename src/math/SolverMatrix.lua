@@ -316,15 +316,10 @@ function SolverMatrix:get_block_matrix(block, parameters, factories_prepared)
                 child_ingredients = recipe_prototype:getQualityIngredients(recipe, self.with_energy)
             end
 
-            
-
-            local rowParameters = MatrixRowParameters()
+            local rowParameters = MatrixRowParameters(child.contraints)
             local row = MatrixRow(child_type, child_name, child.quality, child_tooltip)
 
             rowParameters.base = row.header
-            if child.contraint ~= nil then
-                rowParameters.contraint = { type = child.contraint.type, name = child.contraint.name }
-            end
             rowParameters.factory_count = child_factory_count
             rowParameters.factory_speed = child_factory_speed
             rowParameters.recipe_count = 0
@@ -370,7 +365,7 @@ function SolverMatrix:get_block_matrix(block, parameters, factories_prepared)
 
             if not (block.by_product == false) then
                 ---prepare header products
-                for name, lua_product in pairs(lua_products) do
+                for _, lua_product in pairs(lua_products) do
                     local product = Product(lua_product)
                     local product_key = product:getTableKey()
                     local index = 1
@@ -395,14 +390,10 @@ function SolverMatrix:get_block_matrix(block, parameters, factories_prepared)
 
                     matrix.column_sum[product_key] = ( matrix.column_sum[product_key] or 0 ) + value
 
-                    if rowParameters.contraint ~= nil and rowParameters.contraint.name == name then
-                        rowParameters.contraint.name = col_name
-                    end
-
                     row_valid = true
                 end
                 ---prepare header ingredients
-                for name, lua_ingredient in pairs(lua_ingredients) do
+                for _, lua_ingredient in pairs(lua_ingredients) do
                     local ingredient = Product(lua_ingredient)
                     local ingredient_key = ingredient:getTableKey()
                     local index = 1
@@ -444,7 +435,7 @@ function SolverMatrix:get_block_matrix(block, parameters, factories_prepared)
                 rowParameters:setVoider(row, child, is_block, lua_products, lua_ingredients)
             else
                 ---prepare header ingredients
-                for name, lua_ingredient in pairs(lua_ingredients) do
+                for _, lua_ingredient in pairs(lua_ingredients) do
                     local ingredient = Product(lua_ingredient)
                     local ingredient_key = ingredient:getTableKey()
                     local index = 1
@@ -470,13 +461,10 @@ function SolverMatrix:get_block_matrix(block, parameters, factories_prepared)
 
                     matrix.column_sum[ingredient_key] = ( matrix.column_sum[ingredient_key] or 0 ) + value
 
-                    if rowParameters.contraint ~= nil and rowParameters.contraint.name == name then
-                        rowParameters.contraint.name = col_name
-                    end
                     row_valid = true
                 end
                 ---prepare header products
-                for name, lua_product in pairs(lua_products) do
+                for _, lua_product in pairs(lua_products) do
                     local product = Product(lua_product)
                     local product_key = product:getTableKey()
                     local index = 1

@@ -130,7 +130,6 @@ function SolverMatrixSimplex.prepare(self, matrix)
 		-- Add coefficient value
 		local rowParameters = MatrixRowParameters()
 		rowParameters.base = new_header
-		rowParameters.contraint = nil
 		rowParameters.factory_count = 0
             rowParameters.factory_speed = 0
             rowParameters.recipe_count = 0

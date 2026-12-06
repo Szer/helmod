@@ -2,89 +2,77 @@ local MaterialBalance = require "math.balance.MaterialBalance"
 local TemperatureLinks = require "math.TemperatureLinks"
 local RowFlows = require "math.balance.RowFlows"
 -------------------------------------------------------------------------------
----Description of the module.
+---@class MatrixStepPivot
+---@field x integer Column, or -1 for a fixed factory
+---@field y integer Row
+
+---@class MatrixStep
+---@field name string
+---@field matrix Matrix
+---@field pivot? MatrixStepPivot
+
 ---@class SolverMatrix
 ---@field with_energy? boolean
 SolverMatrix = newclass(function(base)
 end)
 
--------------------------------------------------------------------------------
----Clone la matrice
 ---@param matrix Matrix
 ---@return Matrix
 function SolverMatrix:clone(matrix)
-    local matrix_clone = table.deepcopy(matrix)
-    return matrix_clone
+    return table.deepcopy(matrix)
 end
 
--------------------------------------------------------------------------------
----Prepare la matrice
 ---@param matrix Matrix
 ---@return Matrix
 function SolverMatrix:prepare(matrix)
-    local matrix_clone = self:clone(matrix)
-    self:prepare_z_and_objectives(matrix_clone, false)
-    return matrix_clone
+    local prepared = self:clone(matrix)
+    self:prepare_z_and_objectives(prepared, false)
+    return prepared
 end
 
--------------------------------------------------------------------------------
----Prepare Z et objectives
----@param matrix Matrix
----@param reverse boolean reverse objective sign
-function SolverMatrix:prepare_z_and_objectives(matrix, reverse)
-    local row = {}
-    local objective_values = {}
-    ---ajoute la ligne Z avec Z=-input
-    for _, column in pairs(matrix.columns) do
-        local objective = matrix.objectives[column.key]
-        local objective_value = 0
-        if objective ~= nil then
-            objective_value = objective.value
-        end
-        if reverse then
-            objective_value = -objective_value
-        end
-        local value = 0 - objective_value
-        table.insert(row, value)
-        table.insert(objective_values, objective_value)
-    end
-    matrix.objective_values = objective_values
-    table.insert(matrix.rows, row)
+---@param objective ObjectiveData
+---@return number
+function SolverMatrix:objective_value(objective)
+    return objective.value
 end
--------------------------------------------------------------------------------
----Finalise la matrice
+
+---@param matrix Matrix
+---@param reverse boolean Reverse the objective sign for simplex
+function SolverMatrix:prepare_z_and_objectives(matrix, reverse)
+    local balance, values = {}, {}
+    for index, column in ipairs(matrix.columns) do
+        local objective = matrix.objectives[column.key]
+        local value = 0
+        if objective then value = self:objective_value(objective) end
+        if reverse then value = -value end
+        balance[index] = 0 - value
+        values[index] = value
+    end
+    matrix.objective_values = values
+    table.insert(matrix.rows, balance)
+end
+
 ---@param matrix Matrix
 ---@return Matrix
 function SolverMatrix:finalize(matrix)
-    ---finalize la ligne Z reinject le input Z=Z+input
-    local zrow = matrix.rows[#matrix.rows]
-    for icol, column in pairs(matrix.columns) do
-        local objective = matrix.objective_values[icol] or 0
-        zrow[icol] = zrow[icol] + objective
+    local balance = matrix.rows[#matrix.rows]
+    for index in ipairs(matrix.columns) do
+        balance[index] = balance[index] + (matrix.objective_values[index] or 0)
     end
     return matrix
 end
 
--------------------------------------------------------------------------------
----Add runtime
 ---@param debug boolean
----@param runtime table
+---@param runtime MatrixStep[]
 ---@param name string
 ---@param matrix Matrix
----@param pivot? table
+---@param pivot? MatrixStepPivot
 function SolverMatrix:add_runtime(debug, runtime, name, matrix, pivot)
     if debug == true then
-        local clone = table.deepcopy(matrix)
-        table.insert(runtime, { name = name, matrix = clone, pivot = pivot })
+        table.insert(runtime, {name=name, matrix=self:clone(matrix), pivot=pivot})
     end
 end
 
--------------------------------------------------------------------------------
----Ajoute la ligne State
----state = 0 => produit
----state = 1 => produit pilotant
----state = 2 => produit restant
----state = 3 => produit surplus
 ---@param matrix Matrix
 ---@return Matrix
 function SolverMatrix:apply_state(matrix)
@@ -92,15 +80,14 @@ function SolverMatrix:apply_state(matrix)
     return matrix
 end
 
--------------------------------------------------------------------------------
----Abstract Resoud la matrice
 ---@param matrix_base Matrix
 ---@param debug boolean
 ---@param by_factory boolean
----@param time number
----@return Matrix, table
+---@param time number Planning period in seconds
+---@return Matrix, MatrixStep[]
 function SolverMatrix:solve_matrix(matrix_base, debug, by_factory, time)
 end
+
 -------------------------------------------------------------------------------
 ---Return a matrix of block
 ---@param block BlockData

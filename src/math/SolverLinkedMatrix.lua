@@ -1,108 +1,19 @@
-local MaterialBalance = require "math.balance.MaterialBalance"
 local TemperatureLinks = require "math.TemperatureLinks"
 local RowFlows = require "math.balance.RowFlows"
 local Profile = require "math.linked.Profile"
 -------------------------------------------------------------------------------
----Description of the module.
----@class SolverLinkedMatrix
----@field with_energy? boolean
-SolverLinkedMatrix = newclass(function(base)
-end)
+---@class SolverLinkedMatrix : SolverMatrix
+SolverLinkedMatrix = newclass(SolverMatrix, SolverMatrix.init)
 
--------------------------------------------------------------------------------
----Clone la matrice
----@param matrix Matrix
----@return Matrix
-function SolverLinkedMatrix:clone(matrix)
-    local matrix_clone = table.deepcopy(matrix)
-    return matrix_clone
+---Several linked profiles can expose the same target. Charge it once per matrix.
+---@param objective ObjectiveData
+---@return number
+function SolverLinkedMatrix:objective_value(objective)
+    if objective.used == true then return 0 end
+    objective.used = true
+    return objective.value
 end
 
--------------------------------------------------------------------------------
----Prepare la matrice
----@param matrix Matrix
----@return Matrix
-function SolverLinkedMatrix:prepare(matrix)
-    local matrix_clone = self:clone(matrix)
-    self:prepare_z_and_objectives(matrix_clone, false)
-    return matrix_clone
-end
-
--------------------------------------------------------------------------------
----Prepare Z et objectives
----@param matrix Matrix
----@param reverse boolean reverse objective sign
-function SolverLinkedMatrix:prepare_z_and_objectives(matrix, reverse)
-    local row = {}
-    local objective_values = {}
-    ---ajoute la ligne Z avec Z=-input
-    for _, column in pairs(matrix.columns) do
-        local objective = matrix.objectives[column.key]
-        local objective_value = 0
-        if objective ~= nil and objective.used ~= true then
-            objective_value = objective.value
-            objective.used = true
-        end
-        if reverse then
-            objective_value = -objective_value
-        end
-        local value = 0 - objective_value
-        table.insert(row, value)
-        table.insert(objective_values, objective_value)
-    end
-    matrix.objective_values = objective_values
-    table.insert(matrix.rows, row)
-end
--------------------------------------------------------------------------------
----Finalise la matrice
----@param matrix Matrix
----@return Matrix
-function SolverLinkedMatrix:finalize(matrix)
-    ---finalize la ligne Z reinject le input Z=Z+input
-    local zrow = matrix.rows[#matrix.rows]
-    for icol, column in pairs(matrix.columns) do
-        local objective = matrix.objective_values[icol] or 0
-        zrow[icol] = zrow[icol] + objective
-    end
-    return matrix
-end
-
--------------------------------------------------------------------------------
----Add runtime
----@param debug boolean
----@param runtime table
----@param name string
----@param matrix Matrix
----@param pivot? table
-function SolverLinkedMatrix:add_runtime(debug, runtime, name, matrix, pivot)
-    if debug == true then
-        local clone = table.deepcopy(matrix)
-        table.insert(runtime, { name = name, matrix = clone, pivot = pivot })
-    end
-end
-
--------------------------------------------------------------------------------
----Ajoute la ligne State
----state = 0 => produit
----state = 1 => produit pilotant
----state = 2 => produit restant
----state = 3 => produit surplus
----@param matrix Matrix
----@return Matrix
-function SolverLinkedMatrix:apply_state(matrix)
-    matrix.states = MaterialBalance.finalize(matrix.rows, #matrix.columns)
-    return matrix
-end
-
--------------------------------------------------------------------------------
----Abstract Resoud la matrice
----@param matrix_base Matrix
----@param debug boolean
----@param by_factory boolean
----@param time number
----@return Matrix, table
-function SolverLinkedMatrix:solve_matrix(matrix_base, debug, by_factory, time)
-end
 -------------------------------------------------------------------------------
 ---Return a matrix of block
 ---@param block BlockData

@@ -92,6 +92,10 @@ end
 ---@field recipe_count number
 ---@field recipe_production number
 ---@field recipe_energy number
+---@field by_product? integer
+---@field unlinked? integer
+---@field consumer? integer
+---@field pivot? integer
 ---@field voider integer?
 ---@field vent_material string?
 ---@field coefficient number
@@ -131,6 +135,7 @@ end
 ---@field linked_exports? table<string,table<string,boolean>> Solved export keys by child block ID
 ---@field external_supplies? table<string,boolean>
 ---@field objective_values {[integer] : number}
+---@field states? number[]
 
 Matrix = newclass(function(base)
   base.columns = {}

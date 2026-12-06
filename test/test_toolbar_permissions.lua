@@ -18,12 +18,17 @@ return function(player, openBlock, find)
         User.setParameter("display_logistic_row", false)
         local panel = openBlock(model, root)
         local target = "=" .. model.id .. "=" .. root.id
-        local icon = "row-block-mode=" .. model.id .. "=" .. child.id
+        local icon = "row-block-mode=" .. model.id .. "=" .. child.id .. "=" .. child.name
 
-        local function press(action, index, control, shift)
+        local function controlFor(action)
             local name = "HMProductionPanel=" .. action
             local el = assert(find(player.gui.screen, name), name)
-            assert(el.name == name or el.name:sub(1, #name + 1) == name .. "=", el.name)
+            assert(el.name == name, el.name)
+            return el
+        end
+
+        local function press(action, index, control, shift)
+            local el = controlFor(action)
             if index then
                 el.selected_index = index
                 EventController.onGuiClick{player_index=player.index, element=el}
@@ -54,6 +59,30 @@ return function(player, openBlock, find)
         local index = model.location and model.location.key == locations[2].key and 1 or 2
         press("change-location", index)
         assert(model.location.key == locations[index].key)
+
+        for _, side in ipairs({"ingredients", "products"}) do
+            local suffix = target .. "=" .. side
+            controlFor("block-combinator-solids" .. suffix)
+            controlFor("block-combinator-fluids" .. suffix)
+            press("block-combinator-select" .. suffix)
+            assert(User.getParameter("combinator_select_mode") == side)
+            press("block-combinator-select" .. suffix)
+            assert(User.getParameter("combinator_select_mode") == nil)
+        end
+        for _, action in ipairs({"model-index-up", "model-index-down"}) do
+            assert(not controlFor(action .. target).enabled, "only the owner can move the sheet")
+        end
+        controlFor("past-block" .. target)
+        press("copy-block" .. target)
+        assert(Converter.read(User.getParameter("copy_past")).id == root.id)
+        press("refresh-model=" .. model.id)
+        press("change-time=" .. model.id, 2)
+        assert(model.time == (writer and 60 or 1), "base time")
+        press("change-time=" .. model.id, 1)
+        press("change-computing" .. target, 3)
+        assert((root.solver == true) == writer, "matrix mode")
+        press("change-computing" .. target, 1)
+        assert(not root.solver and not root.by_factory, "element mode")
 
         local previousEnergy = model.with_energy
         for _, ids in ipairs({{model.id, child.id}, {"other sheet", root.id}, {model.id}}) do

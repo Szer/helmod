@@ -74,6 +74,17 @@ script.on_init(function()
     storage.compat_modules_sheet = standard.id
     storage.compat_modules_export = Converter.write(standard)
 
+    local oil = Model.newModel()
+    local refinery, processing = ModelBuilder.addRecipeIntoProductionBlock(oil, oil.block_root, "advanced-oil-processing", "recipe")
+    ModelCompute.update(oil)
+    refinery.products["petroleum-gas"].input = 55
+    refinery.products["heavy-oil"].input = 50
+    ModelBuilder.updateChildContraint(processing, {type="exclude", item=refinery.products["heavy-oil"]})
+    ModelCompute.update(oil)
+    assert(processing.count == 1)
+    storage.compat_oil_id = oil.id
+    storage.compat_oil_export = Converter.write(oil)
+
     local generator = Model.newModel()
     local plant, engine = ModelBuilder.addRecipeIntoProductionBlock(generator, generator.block_root, "test-condenser", "energy")
     engine.factory.fuel = {name="test-exhaust-steam", temperature=165}

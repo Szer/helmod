@@ -107,6 +107,19 @@ script.on_nth_tick(1, function()
     local battery = Model.newModel()
     ModelBuilder.copyModel(battery, assert(Converter.read(storage.compat_battery_export)))
     assert(battery.with_energy == false, "an accumulator input alone cannot identify linked machine demand")
+    local oil = Model.newModel()
+    ModelBuilder.copyModel(oil, assert(Converter.read(storage.compat_oil_export)))
+    local previous = User.getParameter("solver_selected")
+    for _, solver in ipairs({defines.constant.solvers.default, defines.constant.solvers.matrix}) do
+        User.setParameter("solver_selected", solver)
+        for _, sheet in ipairs({storage.models[storage.compat_oil_id], oil}) do
+            ModelCompute.updateNow(sheet)
+            local root = sheet.block_root
+            assert(root.products["heavy-oil"].amount == 25 and root.products["petroleum-gas"].amount == 55,
+                solver .. " must keep the excluded oil output after loading or importing")
+        end
+    end
+    User.setParameter("solver_selected", previous)
     local generator = assert(Converter.read(storage.compat_generator_export))
     local importedGenerator = Model.newModel()
     importedGenerator.time = generator.time

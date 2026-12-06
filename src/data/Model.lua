@@ -12,7 +12,7 @@ local Model = {
 
 -------------------------------------------------------------------------------
 ---Get models
----@param bypass boolean
+---@param bypass? boolean
 ---@return table
 function Model.getModels(bypass)
   local display_all_sheet = User.getModGlobalSetting("display_all_sheet")
@@ -34,7 +34,7 @@ end
 
 -------------------------------------------------------------------------------
 ---Get models
----@param bypass boolean
+---@param bypass? boolean
 ---@return table
 function Model.getModelsByOwner(bypass)
   local models = Model.getModels(bypass)
@@ -150,9 +150,8 @@ function Model.appendParameters(model)
   if model ~= nil then
     if model.with_energy == nil then model.with_energy = true end
     if model.parameters == nil then
-      model.parameters = {}
-    end
-    if model.parameters.effects == nil then
+      model.parameters = {effects=Model.newEffects()}
+    elseif model.parameters.effects == nil then
       model.parameters.effects = Model.newEffects()
     end
   end
@@ -232,7 +231,7 @@ end
 -------------------------------------------------------------------------------
 ---Create model Production Block
 ---@param model ModelData
----@param child RecipeData | BlockData
+---@param child {name:string, type?:string}
 ---@return BlockData
 function Model.newBlock(model, child)
   if model.block_id == nil then model.block_id = 0 end
@@ -262,7 +261,7 @@ end
 
 -------------------------------------------------------------------------------
 ---Retrun true if is a unlinked block
----@param block BlockData
+---@param block BlockData|RecipeData
 ---@return boolean
 function Model.isUnlinkedBlock(block)
   if block == nil or block.class ~= "Block" then
@@ -273,7 +272,7 @@ end
 
 -------------------------------------------------------------------------------
 ---Retrun true if is a block
----@param child RecipeData | BlockData
+---@param child RecipeData|BlockData|ModelData
 ---@return boolean
 function Model.isBlock(child)
   if child.class == "Block" then
@@ -281,6 +280,15 @@ function Model.isBlock(child)
   else
     return child.children ~= nil
   end
+end
+
+---@generic T:RecipeData|ModelData
+---@param child BlockData|T
+---@return BlockData? block
+---@return T? other
+function Model.splitBlock(child)
+  if Model.isBlock(child) then return child, nil end
+  return nil, child
 end
 
 -------------------------------------------------------------------------------
@@ -326,8 +334,8 @@ end
 
 -------------------------------------------------------------------------------
 ---Create model Beacon
----@param name string
----@param amount number
+---@param name? string
+---@param amount? number
 ---@return table
 function Model.newBeacon(name, amount)
   local beaconModel = {}
@@ -348,8 +356,8 @@ end
 
 -------------------------------------------------------------------------------
 ---Create model Factory
----@param name string
----@param amount number
+---@param name? string
+---@param amount? number
 ---@return table
 function Model.newFactory(name, amount)
   local factoryModel = {}
@@ -554,9 +562,9 @@ end
 ---@param recipe RecipeData
 ---@param name string
 ---@param quality string
----@param combo number
----@param per_factory number
----@param per_factory_constant number
+---@param combo? number
+---@param per_factory? number
+---@param per_factory_constant? number
 ---@return BeaconData
 function Model.addBeacon(recipe, name, quality, combo, per_factory, per_factory_constant)
   if recipe ~= nil then
@@ -579,9 +587,9 @@ end
 ---@param recipe RecipeData
 ---@param index number
 ---@param name string
----@param combo number
----@param per_factory number
----@param per_factory_constant number
+---@param combo? number
+---@param per_factory? number
+---@param per_factory_constant? number
 function Model.setBeacon(recipe, index, name, combo, per_factory, per_factory_constant)
   if recipe ~= nil and recipe.beacons ~= nil then
     local beacon_prototype = EntityPrototype(name)
@@ -606,7 +614,7 @@ end
 ---@param recipe RecipeData
 ---@param factory_name string
 ---@param factory_quality? string
----@param factory_fuel? string
+---@param factory_fuel? string|FuelData
 ---@param factory_fuel_quality? string
 ---@return boolean assigned
 function Model.setFactory(recipe, factory_name, factory_quality, factory_fuel, factory_fuel_quality)

@@ -45,20 +45,17 @@
 ---@field quality string
 
 ---@class ModuleData
----@field type string
+---@field type? string
 ---@field name string
 ---@field quality string
 ---@field amount number
 
----@class ModulePriorityData
----@field name string
----@field quality string
----@field amount uint
+---@alias ModulePriorityData ModuleData
 
 ---@class FuelData
 ---@field name string
----@field quality string
----@field temperature number
+---@field quality? string
+---@field temperature? number
 
 ---@class ContraintData
 ---@field side? ConstraintSide Production row side where the player set the constraint
@@ -86,15 +83,15 @@
 ---@field class string
 ---@field name string
 ---@field type string
----@field quality string
+---@field quality? string
 ---@field amount number
 ---@field count number
 ---@field count_limit number
 ---@field count_deep number
 ---@field energy number
 ---@field speed number
----@field fuel string
----@field fuel_quality string
+---@field fuel? string|FuelData
+---@field fuel_quality? string
 ---@field limit number
 ---@field modules {[uint] : ModuleData}
 ---@field effects ModuleEffectsData
@@ -128,7 +125,7 @@
 ---@field orbit? OrbitDetails
 ---@field class "Recipe"
 ---@field id string
----@field index uint
+---@field index integer
 ---@field name string
 ---@field type string
 ---@field quality string
@@ -204,9 +201,9 @@
 ---@field consumer boolean
 
 ---@class ModelInfosData
----@field title string
----@field primary_icon ElementData
----@field secondary_icon ElementData
+---@field title? string
+---@field primary_icon? ElementData
+---@field secondary_icon? ElementData
 
 ---@class IconData
 ---@field type string

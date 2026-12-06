@@ -2570,7 +2570,10 @@ function ProductionPanel:onEventAccessWrite(event, model, block)
 	
 
 	if event.action == "recipe-copy" then
-		local child = block.children[event.item3]
+		local selected = block.children[event.item3]
+		if not selected then return end
+		local _, child = Model.splitBlock(selected)
+		if not child then return end
 		local mode = 0
 		if event.control then
 			mode = 1

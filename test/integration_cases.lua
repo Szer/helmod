@@ -1,0 +1,18 @@
+return {
+    "test_selectable_silo",
+    "test_boiler_inlet",
+    "test_temperature_supply",
+    "test_fixed_recipe",
+    "test_machine_compatibility",
+    "test_model_settings",
+    "test_electricity",
+    "test_fusion_neighbours",
+    "test_cracking",
+    "test_recycling_balance",
+    "test_nested_intermediates",
+    "test_balance_pivot",
+    "test_simplex_arithmetic",
+    "test_algebra_constraints",
+    "test_algebra_arithmetic",
+    "test_smart_pipette",
+}

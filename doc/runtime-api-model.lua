@@ -13,7 +13,29 @@
 
 ---@alias ProductionRowAction "block-child-remove"|"block-child-remove-confirmed"|"block-child-remove-canceled"|"tree-block-down"|"tree-block-up"|"tree-recipe-down"|"tree-recipe-up"|"block-child-up"|"block-child-down"|"recipe-copy"
 ---@alias ProductionRowButton fun(classname: string, action: ProductionRowAction, model_id: string, block_id: string, child_id: string): GuiButton
----@alias ProductionBlockButton fun(classname: string, action: "block-remove"|"block-remove-confirmed"|"block-remove-canceled"|"block-unlink", model_id: string, block_id: string): GuiButton
+---@alias ProductionBlockAction BlockHeaderAction
+---| "block-remove"
+---| "block-remove-confirmed"
+---| "block-remove-canceled"
+---| "block-unlink"
+---| "model-with-energy"
+---| "display-count-deep"
+---| "block-limit"
+---| "reset-production"
+---| "block-consumer"
+---| "block-by-product"
+---| "model-index-up"
+---| "model-index-down"
+---| "copy-block"
+---| "past-block"
+---@alias ProductionBlockButton fun(classname: string, action: ProductionBlockAction, model_id: string, block_id: string): GuiButton
+---@alias ProductionModelButton fun(classname: string, action: "refresh-model", model_id: string): GuiButton
+---@alias ProductionPanelButton fun(classname: string, action: "change-logistic"): GuiButton
+---@alias ProductionCombinatorButton fun(classname: string, action: "block-combinator-solids"|"block-combinator-fluids"|"block-combinator-select", model_id: string, block_id: string, side: ConstraintSide): GuiButton
+---@alias ProductionBlockCell fun(classname: string, action: "row-block-mode", model_id: string, block_id: string): GuiCellBlock
+---@alias ProductionBlockDropDown fun(classname: string, action: "change-computing", model_id: string, block_id: string): GuiDropDown
+---@alias ProductionModelDropDown fun(classname: string, action: "change-time", model_id: string): GuiDropDown
+---@alias ProductionPanelDropDown fun(classname: string, action: "solver_switch"|"change-location"|"change-logistic-item"|"change-logistic-fluid"): GuiDropDown
 
 ---@alias RecipeEditorField fun(classname: string, action: RecipeFieldAction, model_id: string, block_id: string, recipe_id: string): GuiTextField
 

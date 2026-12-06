@@ -1,5 +1,4 @@
 local TemperatureLinks = require "math.TemperatureLinks"
-local RowFlows = require "math.balance.RowFlows"
 local Profile = require "math.linked.Profile"
 -------------------------------------------------------------------------------
 ---@class SolverLinkedMatrix : SolverMatrix
@@ -282,7 +281,7 @@ function SolverLinkedMatrix:get_block_matrix(block, parameters, factories_prepar
                 child_info.ingredients = child.ingredients
                 child_info.consumer = child.consumer
 
-                self:add_matrix_row(matrix, child, child_info, is_block, col_index, block.by_product, production, factor)
+                self:add_matrix_row(matrix, child, child_info, col_index, block.by_product, production, factor)
 
                 if child.blocks_linked ~= nil then
                     -- add virtual row of linked blocks
@@ -307,7 +306,7 @@ function SolverLinkedMatrix:get_block_matrix(block, parameters, factories_prepar
 
                         child_linked_info.products = child_linked.products
                         child_linked_info.ingredients = child_linked.ingredients
-                        self:add_matrix_row(matrix, child_linked, child_linked_info, is_block, col_index, block.by_product, production, factor)
+                        self:add_matrix_row(matrix, child_linked, child_linked_info, col_index, block.by_product, production, factor)
                     end
                 end
             else
@@ -336,7 +335,6 @@ function SolverLinkedMatrix:get_block_matrix(block, parameters, factories_prepar
                 if recipe.factory ~= nil then
                     child_info.factory_speed = recipe.factory.speed or 0
                 end
-                child_info.is_technology = recipe.type == "technology"
 
                 child_info.products = recipe_prototype:getQualityProducts(recipe)
                 child_info.ingredients = recipe_prototype:getQualityIngredients(recipe, self.with_energy)
@@ -345,7 +343,7 @@ function SolverLinkedMatrix:get_block_matrix(block, parameters, factories_prepar
                     row_factor = 0
                     child_info.factory_count = 0
                 end
-                self:add_matrix_row(matrix, child, child_info, is_block, col_index, block.by_product, production, row_factor)
+                self:add_matrix_row(matrix, child, child_info, col_index, block.by_product, production, row_factor)
             end
 
         end
@@ -366,14 +364,12 @@ end
 ---@param matrix table
 ---@param child table
 ---@param child_info table
----@param is_block boolean
 ---@param col_index table
 ---@param by_product boolean
 ---@param production number
 ---@param factor number
-function SolverLinkedMatrix:add_matrix_row(matrix, child, child_info, is_block, col_index, by_product, production, factor)
+function SolverLinkedMatrix:add_matrix_row(matrix, child, child_info, col_index, by_product, production, factor)
 
-    local row_valid = false
     local rowParameters = MatrixRowParameters(child.contraints)
     local row = MatrixRow(child_info.type, child_info.name, child_info.quality, child_info.tooltip)
     row.header.child_id = child.id
@@ -403,182 +399,6 @@ function SolverLinkedMatrix:add_matrix_row(matrix, child, child_info, is_block, 
         rowParameters.by_product = 1
     end
 
-    ---preparation
-    local lua_products = {}
-    local lua_ingredients = {}
-    for i, lua_product in pairs(child_info.products) do
-        local product = Product(lua_product)
-        local product_key = product:getTableKey()
-        local product_amount = 0
-        if is_block then
-            product_amount = lua_product.amount or 0
-        else
-            product_amount = product:getAmount(child)
-        end
-        RowFlows.add(lua_products, product_key, lua_product, product_amount)
-    end
-    for i, lua_ingredient in pairs(child_info.ingredients) do
-        local ingredient = Product(lua_ingredient)
-        local ingredient_key = ingredient:getTableKey()
-        local ingredient_amount = 0
-        if is_block then
-            ingredient_amount = lua_ingredient.amount or 0
-        elseif child.type == "technology" then
-            ingredient_amount = ingredient:getDrainedAmount(child)
-        else
-            ingredient_amount = ingredient:getAmount()
-            ---si constant compte comme un produit (recipe rocket)
-            if lua_ingredient.constant then
-                ingredient_amount = ingredient:getAmount(child)
-            end
-        end
-        
-        RowFlows.add(lua_ingredients, ingredient_key, lua_ingredient, ingredient_amount)
-    end
-
-    if not (by_product == false) then
-        ---prepare header products
-        for name, lua_product in pairs(lua_products) do
-            local product = Product(lua_product)
-            local product_key = product:getTableKey()
-            local index = 1
-            if col_index[product_key] ~= nil then
-                index = col_index[product_key]
-            end
-            col_index[product_key] = index
-
-            local col_name = product_key .. index
-
-            local col_header = MatrixHeader()
-            col_header.sysname = col_name
-            col_header.tooltip = col_name .. "\nProduit"
-            col_header.index = index
-            col_header.key = product_key
-            col_header.is_ingredient = false
-            col_header.product = lua_product
-
-            local value = lua_product.amount * factor
-            local cell_value = value
-            row:add_value(col_header, cell_value)
-
-            matrix.column_sum[product_key] = ( matrix.column_sum[product_key] or 0 ) + value
-
-            row_valid = true
-        end
-        ---prepare header ingredients
-        for name, lua_ingredient in pairs(lua_ingredients) do
-            local ingredient = Product(lua_ingredient)
-            local ingredient_key = ingredient:getTableKey()
-            local index = 1
-            ---default case
-            if col_index[ingredient_key] ~= nil and lua_products[ingredient_key] == nil then
-                index = col_index[ingredient_key]
-            end
-            ---case where the ingredient exist in the product side
-            if col_index[ingredient_key] ~= nil and lua_products[ingredient_key] ~= nil then
-                local child_type = child_info.type
-                ---case of the equivalent value, we create a new element
-                if lua_products[ingredient_key].amount > 0 and lua_ingredients[ingredient_key].amount > 0 and 
-                    lua_products[ingredient_key].amount == lua_ingredients[ingredient_key].amount or child_type == "resource" or child_type == "energy" then
-                    index = col_index[ingredient_key] + 1
-                else
-                    index = col_index[ingredient_key]
-                end
-            end
-            col_index[ingredient_key] = index
-
-            local col_name = ingredient_key .. index
-
-            local col_header = MatrixHeader()
-            col_header.sysname = col_name
-            col_header.tooltip = col_name .. "\nIngredient"
-            col_header.index = index
-            col_header.key = ingredient_key
-            col_header.is_ingredient = true
-            col_header.product = lua_ingredient
-
-            local cell_value = row:get_value(col_header) or 0
-            local value = - lua_ingredients[ingredient_key].amount * factor
-            cell_value = cell_value + value
-            row:add_value(col_header, cell_value)
-
-            matrix.column_sum[ingredient_key] = ( matrix.column_sum[ingredient_key] or 0 ) + value
-
-            row_valid = true
-        end
-        rowParameters:setVoider(row, child, is_block, lua_products, lua_ingredients)
-    else
-        ---prepare header ingredients
-        for name, lua_ingredient in pairs(lua_ingredients) do
-            local ingredient = Product(lua_ingredient)
-            local ingredient_key = ingredient:getTableKey()
-            local index = 1
-            ---default case
-            if col_index[ingredient_key] ~= nil then
-                index = col_index[ingredient_key]
-            end
-            col_index[ingredient_key] = index
-
-            local col_name = ingredient_key .. index
-
-            local col_header = MatrixHeader()
-            col_header.sysname = col_name
-            col_header.tooltip = col_name .. "\nIngredient"
-            col_header.index = index
-            col_header.key = ingredient_key
-            col_header.is_ingredient = true
-            col_header.product = lua_ingredient
-
-            local value = -lua_ingredient.amount * factor
-            local cell_value = value
-            row:add_value(col_header, cell_value)
-
-            matrix.column_sum[ingredient_key] = ( matrix.column_sum[ingredient_key] or 0 ) + value
-
-            row_valid = true
-        end
-        ---prepare header products
-        for name, lua_product in pairs(lua_products) do
-            local product = Product(lua_product)
-            local product_key = product:getTableKey()
-            local index = 1
-            if col_index[product_key] ~= nil then
-                index = col_index[product_key]
-            end
-            --- case where the product exist in the ingredient side
-            if col_index[product_key] ~= nil and lua_ingredients[product_key] ~= nil then
-                local child_type = child_info.type
-                ---case of the equivalent value, we create a new element
-                if lua_products[product_key].amount > 0 and lua_ingredients[product_key].amount > 0 and 
-                    lua_products[product_key].amount == lua_ingredients[product_key].amount or child_type == "resource" or child_type == "energy" then
-                    index = col_index[product_key] + 1
-                else
-                    index = col_index[product_key]
-                end
-            end
-            col_index[product_key] = index
-
-            local col_name = product_key .. index
-
-            local col_header = MatrixHeader()
-            col_header.sysname = col_name
-            col_header.tooltip = col_name .. "\nProduit"
-            col_header.index = index
-            col_header.key = product_key
-            col_header.is_ingredient = false
-            col_header.product = lua_product
-
-            local value = lua_product.amount * factor
-            local cell_value = row:get_value(col_header) or 0
-            cell_value = cell_value + value
-            row:add_value(col_header, cell_value)
-
-            matrix.column_sum[product_key] = ( matrix.column_sum[product_key] or 0 ) + value
-
-            row_valid = true
-        end
-    end
-    if row_valid then
-        matrix:add_row(row, rowParameters)
-    end
+    matrix:add_material_row(row, rowParameters, child, child_info.products, child_info.ingredients,
+        col_index, by_product, factor)
 end

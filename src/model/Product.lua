@@ -276,7 +276,7 @@ end
 ---@param recipe RecipeData
 ---@return number
 function Product:countDeepIngredient(recipe)
-  local amount = self:getElementAmount()
+  local amount = self:getDrainedAmount(recipe)
   return amount * (recipe.count_deep or 0)
 end
 

@@ -2220,24 +2220,29 @@ function Player.getItemsLogistic(type)
 end
 
 -------------------------------------------------------------------------------
----Return default item logistic
----@param entity_type string --belt, container or transport
----@return table
+---@param key string
+---@param kind string
+---@param choices fun(kind:string):table<string,LuaEntityPrototype>
+---@return ElementData?
+local function defaultLogistic(key, kind, choices)
+    local saved = User.getParameter(key)
+    if type(saved) == "table" then return saved end
+    local name = saved
+    if not name then
+        local options = choices(kind)
+        local option = options and first(options)
+        if not option then return nil end
+        name = option.name
+    end
+    local element = Model.newElement("entity", name)
+    User.setParameter(key, element)
+    return element
+end
+
+---@param entity_type string
+---@return ElementData?
 function Player.getDefaultItemLogistic(entity_type)
-    local default = User.getParameter(string.format("items_logistic_%s", entity_type))
-    if type(default) == "string" then
-        default = Model.newElement("entity", default)
-        User.setParameter(string.format("items_logistic_%s", entity_type), default)
-    end
-    if default == nil then
-        local logistics = Player.getItemsLogistic(entity_type)
-        if logistics ~= nil then
-            local logistic = first(logistics)
-            default = Model.newElement("entity", logistic.name)
-            User.setParameter(string.format("items_logistic_%s", entity_type), default)
-        end
-    end
-    return default
+    return defaultLogistic("items_logistic_" .. entity_type, entity_type, Player.getItemsLogistic)
 end
 
 -------------------------------------------------------------------------------
@@ -2257,23 +2262,10 @@ function Player.getFluidsLogistic(type)
 end
 
 -------------------------------------------------------------------------------
----Return default fluid logistic
----@param entity_type string --pipe, container or transport
----@return table
+---@param entity_type string
+---@return ElementData?
 function Player.getDefaultFluidLogistic(entity_type)
-    local default = User.getParameter(string.format("fluids_logistic_%s", entity_type))
-    if type(default) == "string" then
-        default = Model.newElement("entity", default)
-        User.setParameter(string.format("fluids_logistic_%s", entity_type), default)
-    end
-    if default == nil then
-        local logistics = Player.getFluidsLogistic(entity_type)
-        if logistics ~= nil then
-            default = Model.newElement("entity", first(logistics).name)
-            User.setParameter(string.format("fluids_logistic_%s", entity_type), default)
-        end
-    end
-    return default
+    return defaultLogistic("fluids_logistic_" .. entity_type, entity_type, Player.getFluidsLogistic)
 end
 
 -------------------------------------------------------------------------------

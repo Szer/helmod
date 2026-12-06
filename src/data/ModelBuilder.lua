@@ -27,7 +27,7 @@ end
 ---@param block BlockData
 ---@param recipe_name string
 ---@param recipe_type string
----@param index? number
+---@param index? integer
 ---@return BlockData, RecipeData
 function ModelBuilder.addRecipeIntoProductionBlock(model, block, recipe_name, recipe_type, index)
     local recipe_prototype = RecipePrototype(recipe_name, recipe_type)
@@ -302,7 +302,7 @@ end
 -------------------------------------------------------------------------------
 ---Update a factory
 ---@param recipe RecipeData
----@param fuel string | FuelData
+---@param fuel? string|FuelData
 function ModelBuilder.updateFuelFactory(recipe, fuel)
     if recipe ~= nil and fuel ~= nil then
         recipe.factory.fuel = fuel
@@ -310,13 +310,21 @@ function ModelBuilder.updateFuelFactory(recipe, fuel)
 end
 
 -------------------------------------------------------------------------------
----Convert factory modules to a prority module
----@param factory FactoryData
----@return ModuleData
+---@class ModuleSetting
+---@field name string
+---@field quality? string
+---@field value number
+
+---@param factory FactoryData|{modules:table<string,number>}
+---@return ModuleSetting[]
 function ModelBuilder.convertModuleToPriority(factory)
     local module_priority = {}
     for name, value in pairs(factory.modules or {}) do
-        table.insert(module_priority, { name = name, value = value })
+        if type(value) == "number" then
+            table.insert(module_priority, {name=name, value=value})
+        else
+            table.insert(module_priority, {name=value.name, quality=value.quality, value=value.amount})
+        end
     end
     return module_priority
 end
@@ -326,8 +334,8 @@ end
 ---@param factory FactoryData
 ---@param module_name string
 ---@param module_quality string
----@param module_max number
----@return ModuleData
+---@param module_max boolean
+---@return ModuleData[]
 function ModelBuilder.addModulePriority(factory, module_name, module_quality, module_max)
     local module_priority = factory.modules
     local factory_prototype = EntityPrototype(factory)
@@ -356,7 +364,7 @@ end
 ---@param factory table
 ---@param module_name string
 ---@param module_quality string
----@param module_max number
+---@param module_max boolean
 ---@return table
 function ModelBuilder.removeModulePriority(factory, module_name, module_quality, module_max)
     local module_priority = factory.modules
@@ -382,7 +390,7 @@ end
 ---@param recipe RecipeData
 ---@param module_name string
 ---@param module_quality string
----@param module_max number
+---@param module_max boolean
 function ModelBuilder.addFactoryModule(recipe, module_name, module_quality, module_max)
     local module = ItemPrototype(module_name)
     if recipe ~= nil and module:native() ~= nil then
@@ -401,22 +409,23 @@ end
 ---@return boolean
 function ModelBuilder.setFactoryModule(recipe, module_name, module_value)
     if recipe ~= nil then
-        return ModelBuilder.setModuleModel(recipe.factory, module_name, module_value)
+        return ModelBuilder.setModuleModel(recipe.factory, {name=module_name, quality="normal", amount=module_value})
     end
     return false
 end
 
 -------------------------------------------------------------------------------
 ---Set a module priority
----@param element table
----@param module_priority ModuleData
+---@param element FactoryData
+---@param module_priority ModuleSetting[]
 function ModelBuilder.setModulePriority(element, module_priority)
     if element ~= nil then
         for i, priority in pairs(module_priority) do
+            local module = {name=priority.name, quality=priority.quality or "normal", amount=priority.value}
             if i == 1 then
-                ModelBuilder.setModuleModel(element, priority.name, priority.value)
+                ModelBuilder.setModuleModel(element, module)
             else
-                ModelBuilder.appendModuleModel(element, priority.name, priority.value)
+                ModelBuilder.appendModuleModel(element, module)
             end
         end
     end
@@ -435,7 +444,7 @@ end
 -------------------------------------------------------------------------------
 ---Set a module priority in factory
 ---@param recipe RecipeData
----@param module_priority ModuleData
+---@param module_priority? ModuleData[]
 function ModelBuilder.setFactoryModulePriority(recipe, module_priority)
     if recipe ~= nil then
         recipe.factory.modules = {}
@@ -486,7 +495,7 @@ end
 ---Set a module priority in beacon
 ---@param beacon FactoryData
 ---@param recipe RecipeData
----@param module_priorities {[uint] : ModulePriorityData}
+---@param module_priorities? ModuleData[]
 function ModelBuilder.setBeaconModulePriority(beacon, recipe, module_priorities)
     if beacon ~= nil then
         beacon.modules = {}
@@ -519,8 +528,9 @@ function ModelBuilder.setFactoryBlock(block, current_recipe)
     local factory = current_recipe.factory
     local category_only = User.getParameter("default_factory_mode") == "category"
     local category = RecipePrototype(current_recipe):getCategory()
-    for _, recipe in pairs(block.children) do
-        if not Model.isBlock(recipe) and recipe ~= current_recipe then
+    for _, child in pairs(block.children) do
+        local _, recipe = Model.splitBlock(child)
+        if recipe and recipe ~= current_recipe then
             local in_scope = not category_only or RecipePrototype(recipe):getCategory() == category
             if recipe.type == defines.mod.recipes.orbit.name then in_scope = current_recipe.type == recipe.type end
             if in_scope then applyFactory(recipe, factory) end
@@ -548,8 +558,8 @@ end
 function ModelBuilder.setFactoryModuleBlock(block, current_recipe)
     if current_recipe ~= nil then
         for key, child in pairs(block.children) do
-            if child.children == nil then
-                local recipe = child
+            local _, recipe = Model.splitBlock(child)
+            if recipe then
                 if recipe ~= current_recipe then
                     local prototype_recipe = RecipePrototype(recipe)
                     if prototype_recipe:getCategory() == RecipePrototype(current_recipe):getCategory() then
@@ -582,8 +592,8 @@ function ModelBuilder.setBeaconBlock(block, current_recipe)
     if current_recipe ~= nil then
         local default_beacon_mode = User.getParameter("default_beacon_mode")
         for key, child in pairs(block.children) do
-            if child.children == nil then
-                local recipe = child
+            local _, recipe = Model.splitBlock(child)
+            if recipe then
                 if recipe ~= current_recipe then
                     local prototype_recipe = RecipePrototype(recipe)
                     if default_beacon_mode ~= "category" or prototype_recipe:getCategory() == RecipePrototype(current_recipe):getCategory() then
@@ -621,8 +631,8 @@ end
 function ModelBuilder.setBeaconModuleBlock(block, current_recipe)
     if current_recipe ~= nil then
         for key, child in pairs(block.children) do
-            if child.children == nil then
-                local recipe = child
+            local _, recipe = Model.splitBlock(child)
+            if recipe then
                 if recipe ~= current_recipe and recipe.beacons ~= nil then
                     local prototype_recipe = RecipePrototype(recipe)
                     if prototype_recipe:getCategory() == RecipePrototype(current_recipe):getCategory()
@@ -656,7 +666,7 @@ end
 ---@param recipe RecipeData
 ---@param module_name string
 ---@param module_quality string
----@param module_max number
+---@param module_max boolean
 function ModelBuilder.removeFactoryModule(recipe, module_name, module_quality, module_max)
     local module = ItemPrototype(module_name)
     if recipe ~= nil and module:native() ~= nil then
@@ -671,10 +681,11 @@ end
 ---@param into_block BlockData
 ---@param from_data ModelData | BlockData
 function ModelBuilder.pastModel(into_model, into_block, from_data)
-    if Model.isBlock(from_data) then
-        ModelBuilder.copyBlock(into_model, into_block, from_data)
-    else
-        ModelBuilder.copyModel(into_model, from_data)
+    local block, model = Model.splitBlock(from_data)
+    if block then
+        ModelBuilder.copyBlock(into_model, into_block, block)
+    elseif model then
+        ModelBuilder.copyModel(into_model, model)
     end
 end
 
@@ -686,8 +697,9 @@ end
 local function exportedPower(block)
     local demand, intrinsic = false, false
     for _, child in pairs(block.children or {}) do
-        if Model.isBlock(child) then
-            local linked, consumesPower = exportedPower(child)
+        local nested = Model.splitBlock(child)
+        if nested then
+            local linked, consumesPower = exportedPower(nested)
             if linked then return true, false end
             intrinsic = intrinsic or consumesPower
         else
@@ -738,15 +750,14 @@ function ModelBuilder.copyBlock(into_model, into_block, from_block)
         for _, child_id in ipairs(from_child_ids) do
             child_index = child_index + 1
             local child = from_block.children[child_id]
-            local is_block = Model.isBlock(child)
-            if is_block then
-                local new_block = Model.newBlock(into_model, child)
+            local nested, recipe = Model.splitBlock(child)
+            if nested then
+                local new_block = Model.newBlock(into_model, nested)
                 new_block.index = child_index
                 into_model.blocks[new_block.id] = new_block
-                ModelBuilder.copyBlock(into_model, new_block, child)
+                ModelBuilder.copyBlock(into_model, new_block, nested)
                 into_block.children[new_block.id] = new_block
-            else
-                local recipe = child
+            elseif recipe then
                 ModelBuilder.copyRecipe(into_model, into_block, recipe, child_index)
             end
         end
@@ -984,7 +995,7 @@ end
 ---@param recipe RecipeData
 ---@param module_name string
 ---@param module_quality string
----@param module_max number
+---@param module_max boolean
 function ModelBuilder.addBeaconModule(beacon, recipe, module_name, module_quality, module_max)
     local module = ItemPrototype(module_name)
     if recipe ~= nil and module:native() ~= nil then
@@ -1001,7 +1012,7 @@ end
 ---@param recipe RecipeData
 ---@param module_name string
 ---@param module_quality string
----@param module_max number
+---@param module_max boolean
 function ModelBuilder.removeBeaconModule(beacon, recipe, module_name, module_quality, module_max)
     local module = ItemPrototype(module_name)
     if recipe ~= nil and module:native() ~= nil then
@@ -1065,9 +1076,10 @@ end
 ---@param child BlockData | RecipeData
 function ModelBuilder.rebuildParentBlockOfBlock(parent, child)
     child.parent_id = parent.id
-    if child.children ~= nil then
-        for _, subChild in pairs(child.children) do
-            ModelBuilder.rebuildParentBlockOfBlock(child, subChild)
+    local nested = Model.splitBlock(child)
+    if nested and nested.children then
+        for _, subChild in pairs(nested.children) do
+            ModelBuilder.rebuildParentBlockOfBlock(nested, subChild)
         end        
     end
 end
@@ -1104,7 +1116,7 @@ end
 -------------------------------------------------------------------------------
 ---Up a production recipe
 ---@param block BlockData
----@param recipe RecipeData
+---@param recipe RecipeData|BlockData
 ---@param step number
 function ModelBuilder.blockChildUp(block, recipe, step)
     if block ~= nil and block.children ~= nil and recipe ~= nil then
@@ -1117,7 +1129,7 @@ end
 -------------------------------------------------------------------------------
 ---Down a production recipe
 ---@param block BlockData
----@param recipe RecipeData
+---@param recipe RecipeData|BlockData
 ---@param step number
 function ModelBuilder.blockChildDown(block, recipe, step)
     if block ~= nil and block.children ~= nil and recipe ~= nil then

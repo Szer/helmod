@@ -1,18 +1,10 @@
-local checkFusionNeighbours = require "test_fusion_neighbours"
-local checkSelectableSilo = require "test_selectable_silo"
-local checkBoilerInlet = require "test_boiler_inlet"
-local checkTemperatureSupply = require "test_temperature_supply"
-local checkMachineCompatibility = require "test_machine_compatibility"
-local checkFixedRecipe = require "test_fixed_recipe"
-local check_electricity = require "test_electricity"
-local check_nested = require "test_nested_intermediates"
-local recycling = require "test_recycling_balance"
-local check_cracking = require "test_cracking"
-local check_balance_pivot = require "test_balance_pivot"
-local checkSimplexArithmetic = require "test_simplex_arithmetic"
-local checkAlgebraConstraints = require "test_algebra_constraints"
-local checkAlgebraArithmetic = require "test_algebra_arithmetic"
-local checkSmartPipette = require "test_smart_pipette"
+local checks = {}
+for _, name in ipairs(require "integration_cases") do
+    local case = require(name)
+    if type(case) == "table" then case = case.check end
+    assert(type(case) == "function", name)
+    table.insert(checks, case)
+end
 local Orbit = require "model.Orbit"
 local function near(actual, expected, label)
     assert(math.abs(actual - expected) < 1e-8, label .. ": expected " .. expected .. ", got " .. tostring(actual))
@@ -227,23 +219,9 @@ local function check(background)
     selector:updateGroups({}, cargo, {})
     assert(cargo["iron-plate"] and not cargo["parameter-0"], "only real cargo in orbit selector")
     assert(RecipePrototype(nil):native() == nil, "missing recipe prototype")
-    checkSelectableSilo()
-    checkBoilerInlet()
-    checkTemperatureSupply()
-    checkFixedRecipe()
-    checkMachineCompatibility()
     checkOffshoreExtraction()
     checkSplitCoalReturn()
-    check_electricity()
-    checkFusionNeighbours()
-    check_cracking()
-    recycling.check()
-    check_nested()
-    check_balance_pivot()
-    checkSimplexArithmetic()
-    checkAlgebraConstraints()
-    checkAlgebraArithmetic()
-    checkSmartPipette()
+    for _, run in ipairs(checks) do run() end
     log("ORBIT TESTS PASSED")
 end
 

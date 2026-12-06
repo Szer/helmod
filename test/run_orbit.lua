@@ -73,24 +73,14 @@ local success, message = xpcall(function()
         end
         Runner.write(work .. "/mods/mod-list.json", '{"mods":[' .. table.concat(mods, ",") .. ']}')
         local suites = {integration="test_orbit", ["base-only"]="test_orbit_base", timing="test_orbit_timing", ui="test_orbit_ui"}
-        if mode == "integration" or mode == "ui" then
-            Runner.copy(root .. "/test/test_recycling_balance.lua", work .. "/mods/helmod-fork/test_recycling_balance.lua")
-        end
         if mode == "integration" then
-            Runner.copy(root .. "/test/test_selectable_silo.lua", work .. "/mods/helmod-fork/test_selectable_silo.lua")
-            Runner.copy(root .. "/test/test_boiler_inlet.lua", work .. "/mods/helmod-fork/test_boiler_inlet.lua")
-            Runner.copy(root .. "/test/test_temperature_supply.lua", work .. "/mods/helmod-fork/test_temperature_supply.lua")
-            Runner.copy(root .. "/test/test_fixed_recipe.lua", work .. "/mods/helmod-fork/test_fixed_recipe.lua")
-            Runner.copy(root .. "/test/test_machine_compatibility.lua", work .. "/mods/helmod-fork/test_machine_compatibility.lua")
-            Runner.copy(root .. "/test/test_fusion_neighbours.lua", work .. "/mods/helmod-fork/test_fusion_neighbours.lua")
-            Runner.copy(root .. "/test/test_electricity.lua", work .. "/mods/helmod-fork/test_electricity.lua")
-            Runner.copy(root .. "/test/test_nested_intermediates.lua", work .. "/mods/helmod-fork/test_nested_intermediates.lua")
-            Runner.copy(root .. "/test/test_cracking.lua", work .. "/mods/helmod-fork/test_cracking.lua")
-            Runner.copy(root .. "/test/test_balance_pivot.lua", work .. "/mods/helmod-fork/test_balance_pivot.lua")
-            Runner.copy(root .. "/test/test_simplex_arithmetic.lua", work .. "/mods/helmod-fork/test_simplex_arithmetic.lua")
-            Runner.copy(root .. "/test/test_algebra_constraints.lua", work .. "/mods/helmod-fork/test_algebra_constraints.lua")
-            Runner.copy(root .. "/test/test_algebra_arithmetic.lua", work .. "/mods/helmod-fork/test_algebra_arithmetic.lua")
-            Runner.copy(root .. "/test/test_smart_pipette.lua", work .. "/mods/helmod-fork/test_smart_pipette.lua")
+            local manifest = root .. "/test/integration_cases.lua"
+            Runner.copy(manifest, work .. "/mods/helmod-fork/integration_cases.lua")
+            for _, name in ipairs(dofile(manifest)) do
+                Runner.copy(root .. "/test/" .. name .. ".lua", work .. "/mods/helmod-fork/" .. name .. ".lua")
+            end
+        elseif mode == "ui" then
+            Runner.copy(root .. "/test/test_recycling_balance.lua", work .. "/mods/helmod-fork/test_recycling_balance.lua")
         end
         if mode == "integration" or mode == "ui" then
             local mod = work .. "/mods/helmod-fork"

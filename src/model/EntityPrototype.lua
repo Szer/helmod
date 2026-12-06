@@ -1096,7 +1096,7 @@ end
 
 -------------------------------------------------------------------------------
 ---Return fluid boxe prototypes
----@return number --default 0
+---@return LuaFluidBoxPrototype[]?
 function EntityPrototype:getFluidboxPrototypes()
   if self.lua_prototype ~= nil then
     return self.lua_prototype.fluidbox_prototypes
@@ -1106,7 +1106,8 @@ end
 
 -------------------------------------------------------------------------------
 ---Return fluidbox prototype
----@return FluidboxPrototype
+---@param production_type? string
+---@return FluidboxPrototype?
 function EntityPrototype:getFluidboxPrototype(production_type)
   if self.lua_prototype ~= nil then
     local fluidboxes = self:getFluidboxPrototypes()

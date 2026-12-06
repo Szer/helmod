@@ -197,3 +197,8 @@ local restricted = table.deepcopy(data.raw.recipe["iron-gear-wheel"])
 restricted.name = "test-restricted-gear"
 restricted.allowed_module_categories = {"efficiency"}
 data:extend{restricted}
+
+local burnerLab = table.deepcopy(data.raw.lab.biolab)
+burnerLab.name = "test-burner-lab"
+burnerLab.energy_source = table.deepcopy(burner.energy_source)
+data:extend{burnerLab}

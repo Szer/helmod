@@ -77,20 +77,21 @@ local function checkLabs()
     for _, solver in ipairs({defines.constant.solvers.default, defines.constant.solvers.matrix}) do
         User.setParameter("solver_selected", solver)
         for _, simplex in ipairs({false, true}) do
-            for _, lab in ipairs({"lab", "biolab"}) do
+            for _, lab in ipairs({"lab", "biolab", "test-burner-lab"}) do
                 local model = Model.newModel()
                 local block, row = ModelBuilder.addRecipeIntoProductionBlock(model, model.block_root, "automation", "technology")
-                assert(Model.setFactory(row, lab))
+                local power = lab == "test-burner-lab" and "uranium-fuel-cell" or "energy"
+                assert(Model.setFactory(row, lab, "normal", power ~= "energy" and power or nil))
                 model.with_energy, block.solver = true, simplex
                 ModelCompute.updateNow(model)
                 block.products.automation.input = 10
                 ModelCompute.updateNow(model)
-                local expected = lab == "biolab" and 5 or 10
+                local expected = lab == "lab" and 10 or 5
                 local pack = "automation-science-pack"
                 local inputs = RecipePrototype(row):getQualityIngredients(row, true)
                 local seen = {}
                 for _, input in pairs(inputs) do
-                    if input.name == pack or input.name == "energy" then
+                    if input.name == pack or input.name == power then
                         seen[input.name] = true
                         local amount = input.name == pack and expected or input.amount * 10
                         local product = Product(input)
@@ -100,7 +101,7 @@ local function checkLabs()
                         end
                     end
                 end
-                assert(seen[pack] and seen.energy)
+                assert(seen[pack] and seen[power])
             end
         end
     end

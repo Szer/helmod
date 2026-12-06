@@ -245,13 +245,11 @@ end
 ---@return number
 function Product:getDrainedAmount(recipe)
   local amount = self:getElementAmount()
-  local drain = 1
-  if recipe.type == "technology" and recipe.factory ~= nil and not (self.lua_prototype.type == "energy" and self.lua_prototype.name == "energy") then
-    local machine = EntityPrototype(recipe.factory)
-    -- science_pack_drain_rate_percent = percent value
-    drain = machine:getSciencePackDrainRatePercent() / 100
-  end
-  return amount * drain
+  if recipe.type ~= defines.mod.recipes.technology.name or not recipe.factory then return amount end
+  local input = self.lua_prototype
+  if not input or input.burnt or input.type == defines.mod.recipes.energy.name then return amount end
+  local machine = EntityPrototype(recipe.factory)
+  return amount * (machine:getSciencePackDrainRatePercent() / 100)
 end
 -------------------------------------------------------------------------------
 ---Count ingredient

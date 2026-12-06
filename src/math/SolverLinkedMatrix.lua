@@ -121,7 +121,6 @@ function SolverLinkedMatrix:solve(block, parameters, debug, factories_prepared)
                 local amount = self:linkedOutputAmount(block, key)
                 if amount > 0 then
                     local profile = table.deepcopy(block)
-                    profile.contraint = nil
                     profile.product_linked = profile.products[key]
                     profile.objectives = {[key]={key=key, value=amount}}
                     profiles[key] = self:solve_block(profile, parameters, debug, factories_prepared)
@@ -469,7 +468,7 @@ end
 function SolverLinkedMatrix:add_matrix_row(matrix, child, child_info, is_block, col_index, by_product, production, factor)
 
     local row_valid = false
-    local rowParameters = MatrixRowParameters()
+    local rowParameters = MatrixRowParameters(child.contraints)
     local row = MatrixRow(child_info.type, child_info.name, child_info.quality, child_info.tooltip)
     row.header.child_id = child.id
     if child.product_linked then
@@ -477,9 +476,6 @@ function SolverLinkedMatrix:add_matrix_row(matrix, child, child_info, is_block, 
     end
 
     rowParameters.base = row.header
-    if child.contraints ~= nil then
-        rowParameters.contraints = table.deepcopy(child.contraints)
-    end
     rowParameters.name = child_info.name
     rowParameters.factory_count = child_info.factory_count
     rowParameters.factory_speed = child_info.factory_speed

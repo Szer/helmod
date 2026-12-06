@@ -86,7 +86,7 @@ end
 ---@class MatrixRowParameters
 ---@field temperature_transfer? TemperatureTransfer
 ---@field base string
----@field contraints table
+---@field contraints? table<string, ContraintData>
 ---@field factory_count number
 ---@field factory_speed number
 ---@field recipe_count number
@@ -95,7 +95,8 @@ end
 ---@field voider integer?
 ---@field vent_material string?
 ---@field coefficient number
-MatrixRowParameters = newclass(function(base)
+MatrixRowParameters = newclass(function(base, constraints)
+  if constraints and next(constraints) then base.contraints = constraints end
   base.factory_count = 0
   base.factory_speed = 1
   base.recipe_count = 0

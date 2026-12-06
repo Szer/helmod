@@ -1,4 +1,4 @@
-local ConstraintKind = require "math.balance.ConstraintKind"
+local RowConstraints = require "math.RowConstraints"
 local TemperatureSupply = require "math.balance.TemperatureSupply"
 local FactoryBalance = require "math.balance.FactoryBalance"
 
@@ -44,59 +44,12 @@ end
 ---@param exports? table<string,boolean> Materials with a dedicated profile for this child
 ---@return integer
 function SolverLinkedMatrixAlgebra:get_col(matrix, xrow, invert, exports)
-    local row = matrix.rows[xrow]
     local parameters = matrix.parameters[xrow]
-    if parameters.unlinked == 1 then
-        return 1
-    end
-    local zrow = matrix.rows[#matrix.rows]
-    local xcol = 0
-    local max = 0
-    local has_master = false
+    if parameters.unlinked == 1 then return 1 end
     local linked = matrix.headers[xrow].product_linked
     local linkedKey = linked and Product(linked):getTableKey()
-    for icol, column in pairs(matrix.columns) do
-        local cell_value = row[icol] or 0
-        if exports and exports[column.key] and linkedKey ~= column.key then
-            cell_value = 0
-        end
-        if parameters.vent_material ~= nil and column.key ~= parameters.vent_material then cell_value = 0 end
-        if parameters.consumer == 1 or parameters.voider == 1 then
-            -- to consume value we must use -value
-            cell_value = -cell_value
-        end
-        if ((invert ~= true and cell_value > 0) or (invert == true and cell_value < 0)) then
-            local zvalue = zrow[icol]
-            if parameters.consumer == 1 or parameters.voider == 1 then
-                -- to consume value we must use -value
-                zvalue = -zvalue
-            end
-            local Z = zvalue
-            local C = -Z / cell_value
-            -- contraints
-            local has_contraint = parameters.contraints ~= nil
-            local is_master = false
-            local is_exclude = false
-            if parameters.contraints ~= nil and column.product ~= nil and parameters.contraints[column.key] then
-                local contraint = parameters.contraints[column.key]
-                if contraint.type == ConstraintKind.master then
-                    is_master = true
-                    has_master = true
-                else
-                    is_exclude = true
-                end
-            end
-            -- if zvalue = 0 the choose is already use
-            if (C > max and zvalue ~= 0 and has_contraint == false)
-                or (is_master)
-                or (C > max and is_exclude == false and has_master == false) then
-                max = C
-                xcol = icol
-            end
-        end
-    end
-    parameters.pivot = xcol
-    return xcol
+    parameters.pivot = RowConstraints.selectColumn(matrix, xrow, invert, parameters.consumer == 1, exports, linkedKey)
+    return parameters.pivot
 end
 
 -------------------------------------------------------------------------------

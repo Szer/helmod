@@ -40,8 +40,9 @@
 
 ---@class ContraintData
 ---@field side? ConstraintSide Production row side where the player set the constraint
----@field name string
----@field type string
+---@field name? string Legacy material key
+---@field item? ProductData
+---@field type ConstraintKind
 
 ---@class ModuleEffectsData
 ---@field speed number
@@ -124,7 +125,8 @@
 ---@field pollution_deep number
 ---@field is_done boolean
 ---@field base_time uint
----@field contraints {[string] : ContraintData}
+---@field contraint? ContraintData
+---@field contraints? table<string, ContraintData>
 ---@field consumer boolean
 ---@field pivot Product
 
@@ -170,7 +172,8 @@
 ---@field products_linked {[string] : boolean}
 ---@field blocks_linked {[string] : BlockData}
 ---@field runtimes {[uint] : Matrix}
----@field contraints {[string] : ContraintData}
+---@field contraint? ContraintData
+---@field contraints? table<string, ContraintData>
 ---@field summary any
 ---@field summary_global any
 ---@field consumer boolean

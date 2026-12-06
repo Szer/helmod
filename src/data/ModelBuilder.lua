@@ -1,3 +1,4 @@
+local RowConstraints = require "math.RowConstraints"
 local SheetPlanner = require "data.SheetPlanner"
 ------------------------------------------------------------------------------
 ---Description of the module.
@@ -809,9 +810,8 @@ function ModelBuilder.copyBlock(into_model, into_block, from_block)
             if from_block.products_linked ~= nil then
                 into_block.products_linked = table.deepcopy(from_block.products_linked)
             end
-            if from_block.contraints ~= nil then
-                into_block.contraints = table.deepcopy(from_block.contraints)
-            end
+            local constraints = RowConstraints.read(from_block)
+            if constraints then into_block.contraints = table.deepcopy(constraints) end
             
         end
     end
@@ -842,9 +842,7 @@ function ModelBuilder.copyRecipe(model, block, recipe, child_index)
             end
         end
 
-        if recipe.contraints ~= nil then
-            recipe_model.contraints = table.deepcopy(recipe.contraints)
-        end
+        recipe_model.contraints = table.deepcopy(RowConstraints.read(recipe))
         block.children[recipe_model.id] = recipe_model
         table.reindex_list(block.children)
         return recipe_model
@@ -1206,18 +1204,10 @@ end
 -------------------------------------------------------------------------------
 ---Update child contraint
 ---@param child RecipeData | BlockData
----@param contraint ContraintData
+---@param contraint ConstraintSelection
 function ModelBuilder.updateChildContraint(child, contraint)
-    if child ~= nil then
-        if child.contraints == nil then child.contraints = {} end
-        local product_key = Product(contraint.item):getTableKey()
-        local previous = child.contraints[product_key]
-        if previous and previous.type == contraint.type and (not previous.side or not contraint.side or previous.side == contraint.side) then
-            child.contraints[product_key] = nil
-        else
-            child.contraints[product_key] = contraint
-        end
-    end
+    if child == nil then return end
+    RowConstraints.toggle(child, Product(contraint.item):getTableKey(), contraint)
 end
 
 -------------------------------------------------------------------------------

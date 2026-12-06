@@ -1,3 +1,4 @@
+local RowConstraints = require "math.RowConstraints"
 local TemperatureSupply = require "math.balance.TemperatureSupply"
 local FactoryBalance = require "math.balance.FactoryBalance"
 
@@ -15,49 +16,7 @@ end)
 ---@param invert boolean
 ---@return integer
 function SolverMatrixAlgebra:get_col(matrix, xrow, invert)
-    local row = matrix.rows[xrow]
-    local parameters = matrix.parameters[xrow]
-    local zrow = matrix.rows[#matrix.rows]
-    local xcol = 0
-    local max = 0
-    local col_master = -1
-    local col_exclude = -1
-    -- if row[self.col_Cn] > 0 then
-    --     col_master = row[self.col_Cn]
-    -- end
-    -- if row[self.col_Cn] < 0 then
-    --     col_exclude = -row[self.col_Cn]
-    -- end
-    ---on cherche la plus grande demande
-    for icol, column in pairs(matrix.columns) do
-        local cell_value = row[icol] or 0
-        if parameters.vent_material ~= nil and column.key ~= parameters.vent_material then cell_value = 0 end
-        if parameters.by_product == 0 or parameters.voider == 1 then
-            -- to consume value we must use -value
-            cell_value = -cell_value
-        end
-        if ((invert ~= true and cell_value > 0) or (invert == true and cell_value < 0)) then
-            local zvalue = zrow[icol]
-            if parameters.by_product == 0 or parameters.voider == 1 then
-                -- to consume value we must use -value
-                zvalue = -zvalue
-            end
-            local Z = zvalue
-            local C = -Z / cell_value
-            -- contraint
-            local has_contraint = parameters.contraint ~= nil
-            local is_master = parameters.contraint ~= nil and parameters.contraint.type == "master" and parameters.contraint.name == column.sysname
-            local is_exclude = parameters.contraint ~= nil and parameters.contraint.type == "exclude" and parameters.contraint.name ~= column.sysname
-            -- if zvalue = 0 the choose is already use
-            if (C > max and zvalue ~= 0 and has_contraint == false)
-                or (is_master)
-                or (C > max and is_exclude) then
-                max = C
-                xcol = icol
-            end
-        end
-    end
-    return xcol
+    return RowConstraints.selectColumn(matrix, xrow, invert, matrix.parameters[xrow].by_product == 0)
 end
 
 -------------------------------------------------------------------------------

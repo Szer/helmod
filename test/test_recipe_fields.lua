@@ -1,3 +1,5 @@
+local planner = require "data.SheetPlanner"
+
 return function(player, find)
     local model = Model.newModel()
     local block = model.block_root
@@ -41,11 +43,30 @@ return function(player, find)
                 item1=model.id, item2=block.id, item3=row.id})
             assert(not ok and type(err) == "table" and err.code == 1 and row.production == previous, "invalid percentage formula")
         end
+        if action == "recipe-update-spoilage" then
+            settings.global.helmod_incremental_percentages = {value=true}
+            input = field()
+            input.text = "60"
+            EventController.onGuiClick{player_index=player.index, element=input}
+            assert(planner.pending(model.id) and read(row) == 0.6)
+            ModelBuilder.updateRecipeSpoilage(row, 0.8)
+            ModelCompute.update(model, block)
+            planner.finishPending()
+            assert(tonumber(field().text) == 80, "confirmed spoilage hid another edit")
+            field().text = "30+"
+            ModelBuilder.updateRecipeSpoilage(row, 0.9)
+            ModelCompute.update(model, block)
+            planner.finishPending()
+            assert(field().text == "30+" and read(row) == 0.9, "unsubmitted spoilage draft lost")
+            settings.global.helmod_incremental_percentages = {value=false}
+        end
         editor:close()
     end
 
     checkField("iron-gear-wheel", "recipe", "recipe-update-production",
         {{"25+25", 0.5}, {"", 0}, {"125", 1.25}}, function(row) return row.production end)
+    checkField("yumako-processing", "recipe", "recipe-update-spoilage",
+        {{"25+25", 0.5}, {"", 0}, {"125", 1.25}}, function(row) return row.spoilage_factor end)
     checkField("water->steam#165", "boiler", "boiler-inlet-update",
         {{"57.5", 57.5}, {"165", 57.5}, {"", nil}}, function(row) return row.factory.boiler_inlet_temperature end)
     checkField("fusion-reactor", "energy", "fusion-neighbours-update",

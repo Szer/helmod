@@ -123,6 +123,7 @@
 ---@field input number
 
 ---@class RecipeData
+---@field spoilage_factor? number Fraction entered in the spoilage field
 ---@field unbuildable? boolean
 ---@field orbit? OrbitDetails
 ---@field class "Recipe"

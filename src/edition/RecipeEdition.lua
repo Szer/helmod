@@ -14,6 +14,7 @@ RecipeEdition = newclass(FormModel)
 ---@enum RecipeFieldAction
 local fieldAction = {
     production = "recipe-update-production",
+    spoilage = "recipe-update-spoilage",
     boilerInlet = "boiler-inlet-update",
     fusionNeighbours = "fusion-neighbours-update",
     fusionInlet = "fusion-inlet-update",
@@ -311,9 +312,13 @@ function RecipeEdition:onEvent(event)
 
         local action = event.action
         local targetsRecipe = event.item1 == model.id and event.item2 == block.id and event.item3 == recipe.id
-        if targetsRecipe and action == fieldAction.production then
-            local production = (formula(event.element.text) or 100) / 100
-            ModelBuilder.updateRecipeProduction(recipe, production)
+        if targetsRecipe and (action == fieldAction.production or action == fieldAction.spoilage) then
+            local fraction = (formula(event.element.text) or 100) / 100
+            if action == fieldAction.production then
+                ModelBuilder.updateRecipeProduction(recipe, fraction)
+            else
+                ModelBuilder.updateRecipeSpoilage(recipe, fraction)
+            end
             if ModelCompute.update(model, block) then
                 event.element.tags = {applied_text=event.element.text}
                 return
@@ -356,15 +361,6 @@ function RecipeEdition:onEvent(event)
             self:update(event)
             Controller:send("on_gui_recipe_update", event)
             return
-        end
-
-        if event.action == "recipe-update-spoilage" then
-            local text = event.element.text
-            local spoilage_factor = (formula(text) or 100) / 100
-            ModelBuilder.updateRecipeSpoilage(recipe, spoilage_factor)
-            ModelCompute.update(model, block)
-            self:updateObjectInfo()
-            Controller:send("on_gui_recipe_update", event)
         end
 
         if event.action == "factory-select" then
@@ -1686,7 +1682,7 @@ function RecipeEdition:updateObjectInfo()
         if recipe.spoilage ~= nil and recipe.spoilage.has_spoil == true and User.getPreferenceSetting("display_spoilage") then
             GuiElement.add(tablePanel, GuiLabel("label-spoilage"):caption({ "helmod_recipe-edition-panel.spoilage-factor" }))
             local spoilage_value = (recipe.spoilage_factor or 1) * 100
-            local field = GuiElement.add(tablePanel, GuiTextField(self.classname, "recipe-update-spoilage", model.id, block.id, recipe.id):text(spoilage_value):style("helmod_textfield"))
+            local field = GuiElement.add(tablePanel, recipeField(self.classname, fieldAction.spoilage, model.id, block.id, recipe.id):text(spoilage_value):style("helmod_textfield"))
             field.tags = {applied_text=field.text}
         end
     end

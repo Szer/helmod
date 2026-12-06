@@ -241,7 +241,7 @@ end
 
 -------------------------------------------------------------------------------
 ---Update recipe production
----@param recipe table
+---@param recipe RecipeData
 ---@param production number
 function ModelBuilder.updateRecipeProduction(recipe, production)
     if recipe ~= nil then
@@ -250,8 +250,8 @@ function ModelBuilder.updateRecipeProduction(recipe, production)
 end
 
 -------------------------------------------------------------------------------
----Update recipe production
----@param recipe table
+---Update recipe spoilage
+---@param recipe RecipeData
 ---@param spoilage number
 function ModelBuilder.updateRecipeSpoilage(recipe, spoilage)
     if recipe ~= nil then

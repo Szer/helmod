@@ -164,14 +164,15 @@ local function checkSolverFailures(player)
             local demand = 10
             block.products["iron-gear-wheel"].input = demand
             ModelCompute.updateNow(model)
-            for _, mode in ipairs({"tick", "export", "disable", "immediate"}) do
+            for _, mode in ipairs({"tick", "export", "disable", "immediate", "full"}) do
                 local before = block.ingredients["iron-plate"].amount
                 assert(before == 2 * demand)
                 demand = demand + 10
                 block.products["iron-gear-wheel"].input = demand
                 local solve = backend.solve_matrix
                 backend.solve_matrix = function() error("injected matrix failure") end
-                if mode == "immediate" then
+                if mode == "immediate" or mode == "full" then
+                    settings.global.helmod_incremental_percentages = {value=mode == "immediate"}
                     pcall(ModelCompute.updateNow, model)
                 else
                     Planner.enqueue(model, block, player.index)
@@ -193,9 +194,13 @@ local function checkSolverFailures(player)
                     or pcall(remote.call, "helmod_interface", "get_models") then
                     table.insert(failures, family.name .. " simplex=" .. tostring(simplex) .. " " .. mode)
                 end
-                settings.global.helmod_incremental_percentages = {value=true}
-                Planner.enqueue(model, block, player.index)
+                if mode == "full" or mode == "immediate" then
+                    ModelCompute.updateNow(model)
+                else
+                    Planner.enqueue(model, block, player.index)
+                end
                 assert(Planner.finishModel(model.id) and block.ingredients["iron-plate"].amount == demand * 2)
+                settings.global.helmod_incremental_percentages = {value=true}
             end
             ModelBuilder.removeModel(model.id)
         end

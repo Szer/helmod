@@ -13,7 +13,7 @@ The maintained branch is `fork`. Keep Helfima’s credits, original history, lic
 
 Characterize the current behavior before changing representations. Keep the refactor local to the bug or boundary under test, and distinguish intended fixes from behavior that must remain unchanged.
 
-Check how upstream and adjacent callers handle the same operation. Extend the existing path when it can enforce the same contract.
+Before adding an abstraction, check how upstream and adjacent callers handle the same operation. Extend the existing convention. When replacing a convention, migrate all equivalent call sites in the affected component.
 
 - Move new typed logic into the LuaLS CI check, leaving Factorio/GUI adapters small. For a promised type guarantee, test it with an intentionally invalid call that must fail for the expected diagnostic.
 - Split bindings that change meaning. Use tagged alternatives for real alternatives; keep `nil`, `false`, and zero distinct. If the contract is ambiguous, stop and discuss it rather than adding `any`, casts, or suppressions to silence the checker.

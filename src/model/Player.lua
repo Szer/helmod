@@ -293,118 +293,76 @@ function Player.setSmartToolItemListConstantCombinator(products)
     Player.getSmartTool({ entity })
 end
 -------------------------------------------------------------------------------
----Set smart tool
----@param recipe table
----@param type string
----@param index number
+---@alias PipetteSide "product"|"ingredient"
+
+---@class PipetteSignal
+---@field type "item"|"fluid"
+---@field name string
+---@field quality? string
+---@field count number
+
+---@param recipe RecipeData
+---@param side PipetteSide
+---@param index integer Original row index, or -1 for all signals
 ---@param with_energy? boolean
----@return any
-function Player.setSmartToolRecipeConstantCombinator(recipe, type, index, with_energy)
-    if Lua_player == nil or recipe == nil then
-        return nil
-    end
-    local elements = nil
-    local recipe_prototype = RecipePrototype(recipe)
-    if type == "product" then
-        elements = recipe_prototype:getQualityProducts(recipe)
+---@return PipetteSignal[]
+local function recipeSignals(recipe, side, index, with_energy)
+    local prototype = RecipePrototype(recipe)
+    local elements
+    if side == "product" then
+        elements = prototype:getQualityProducts(recipe)
     else
-        elements = recipe_prototype:getQualityIngredients(recipe, with_energy)
+        elements = prototype:getQualityIngredients(recipe, with_energy)
     end
-    if elements == nil then
-        return nil
-    end
-    local filters = {}
-    for id, lua_product in pairs(elements) do
-        if index == -1 or id == index then
-            local signal_index = 1
-            if index == -1 then
-                signal_index = id
+    ---@type PipetteSignal[]
+    local signals = {}
+    for id, element in pairs(elements or {}) do
+        if (index == -1 or id == index) and (element.type == "item" or element.type == "fluid") then
+            local product = Product(element)
+            local count
+            if side == "product" then
+                count = product:countProduct(recipe)
+            else
+                count = product:countIngredient(recipe)
             end
-            local product_prototype = Product(lua_product)
-            local count = product_prototype:countProduct(recipe)
-            local filter = {
-                signal = {
-                    type = lua_product.type,
-                    name = lua_product.name,
-                    quality = lua_product.quality
-                },
-                count = math.ceil(count),
-                index = signal_index
-            }
-            table.insert(filters, filter)
+            table.insert(signals, {type=element.type, name=element.name, quality=element.quality, count=count})
         end
     end
-    local entity = {
-        entity_number = 1,
-        name = "constant-combinator",
-        position = { 0, 0 },
-        control_behavior = {
-            filters = filters
-        }
-    }
-
-    Player.getSmartTool({ entity })
+    return signals
 end
 
--------------------------------------------------------------------------------
----Set smart tool
----@param recipe table
----@param type string
----@param index number
+---@param recipe RecipeData
+---@param side PipetteSide
+---@param index integer
+---@param with_energy? boolean
+function Player.setSmartToolRecipeConstantCombinator(recipe, side, index, with_energy)
+    if Lua_player == nil or recipe == nil then return end
+    local signals = recipeSignals(recipe, side, index, with_energy)
+    if #signals > 0 then Player.setSmartToolItemListConstantCombinator(signals) end
+end
+
+---@param recipe RecipeData
+---@param side PipetteSide
+---@param index integer
 ---@param always_show boolean
 ---@param with_energy? boolean
----@return any
-function Player.setSmartToolRecipeDisplayPanel(recipe, type, index, always_show, with_energy)
-    if Lua_player == nil or recipe == nil then
-        return nil
-    end
-    local elements = nil
-    local recipe_prototype = RecipePrototype(recipe)
-    if type == "product" then
-        elements = recipe_prototype:getQualityProducts(recipe)
-    else
-        elements = recipe_prototype:getQualityIngredients(recipe, with_energy)
-    end
-    if elements == nil then
-        return nil
-    end
-    local format_number = User.getPreferenceSetting("format_number_element")
-    local decimal = Format.decimalFromString(format_number)
+function Player.setSmartToolRecipeDisplayPanel(recipe, side, index, always_show, with_energy)
+    if Lua_player == nil or recipe == nil then return end
+    local signals = recipeSignals(recipe, side, index, with_energy)
+    if #signals == 0 then return end
+    local decimal = Format.decimalFromString(User.getPreferenceSetting("format_number_element"))
     local entities = {}
-    local offset = 0
-    for id, lua_product in pairs(elements) do
-        if index == -1 or id == index then
-            local signal_index = 1
-            if index == -1 then
-                signal_index = id
-            end
-            local product_prototype = Product(lua_product)
-            local count = 0
-            if type == "product" then
-                count = product_prototype:countProduct(recipe)
-            else
-                count = product_prototype:countIngredient(recipe)
-            end
-
-            local entity = {
-                entity_number = signal_index,
-                name = "display-panel",
-                position = { offset, 0 },
-                icon = {
-                    type = lua_product.type,
-                    name = lua_product.name,
-                    quality = lua_product.quality
-                },
-                text = Format.formatNumber(count, decimal)
-            }
-            entity.always_show = always_show or false
-            entity.show_in_chart = false
-            table.insert(entities, entity)
-            offset = offset + 1
-        end
+    for i, signal in ipairs(signals) do
+        entities[i] = {
+            entity_number = i,
+            name = "display-panel",
+            position = { i - 1, 0 },
+            icon = {type=signal.type, name=signal.name, quality=signal.quality},
+            text = Format.formatNumber(signal.count, decimal),
+            always_show = always_show or false,
+            show_in_chart = false
+        }
     end
-    
-
     Player.getSmartTool(entities)
 end
 
@@ -1363,7 +1321,7 @@ end
 
 -------------------------------------------------------------------------------
 ---Return list of boilers
----@param fluid_name string
+---@param fluid_name? string
 ---@return table
 function Player.getBoilers(fluid_name)
     local filters = {}
@@ -1896,7 +1854,7 @@ end
 ---Return recipe
 ---@param ingredients table
 ---@param fluid string|table
----@param temperature number
+---@param temperature? number
 ---@param product_amount? number
 ---@return table
 function Player.buildFluidRecipe(fluid, ingredients, temperature, product_amount)

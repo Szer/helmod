@@ -5,16 +5,18 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 repo=$(git rev-parse --show-toplevel)
 cd "$repo"
-for source in fork upstream; do
-  if [[ $source == fork ]]; then
-    revision=5a8db3e22a4e7ebe967267d01b01f71e7e3c9752
+for source in legacy fork upstream; do
+  if [[ $source != upstream ]]; then
+    revision=0c2f5d0b5df08c2c5627d2a993b93a45ff79c4df
+    if [[ $source == legacy ]]; then revision=5a8db3e22a4e7ebe967267d01b01f71e7e3c9752; fi
     owner=Szer
     mod=helmod-fork
   else
-    revision=0de436de111cad677a4e8533b16aef3995387e4c
+    revision=df9dd3af513f27fabf9810f07f90ca05b15740a6
     owner=Helfima
     mod=helmod
   fi
+  echo "Testing plans from $mod at $revision"
   history=$repo
   if ! git cat-file -e "$revision^{commit}" 2>/dev/null; then
     history="$work/$source-history"

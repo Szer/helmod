@@ -221,6 +221,9 @@ local function check(background)
     assert(RecipePrototype(nil):native() == nil, "missing recipe prototype")
     checkOffshoreExtraction()
     checkSplitCoalReturn()
+    local previous = Player.native()
+    local result = remote.call("helmod_interface", "open_model", "missing-player", model.id)
+    assert(result.ok == false and result.error and Player.native() == previous, "unknown player changed the session")
     for _, run in ipairs(checks) do run() end
     log("ORBIT TESTS PASSED")
 end

@@ -2,7 +2,7 @@
 script.on_init(function()
     Player.set{name="Test", index=1, force=game.forces.player, mod_settings=settings.global, admin=true}
     local custom = Model.newCustomizedRecipe()
-    if script.mod_name == "helmod" then
+    if custom.categories ~= nil then
         custom.categories = {"chemistry"}
     else
         custom.category = "chemistry"
@@ -46,8 +46,10 @@ script.on_init(function()
         ModelCompute.update(power)
         table.insert(storage.compat_power, {id=power.id, export=Converter.write(power), expected=expected})
     end
-    powerSheet(nil, script.mod_name ~= "helmod")
-    if script.mod_name == "helmod" then
+    if sheet.with_energy == nil then
+        powerSheet(nil, script.mod_name == "helmod-fork")
+    end
+    if script.mod_name == "helmod" or sheet.with_energy ~= nil then
         powerSheet(true, true)
         powerSheet(false, false)
     end

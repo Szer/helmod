@@ -8,6 +8,45 @@ local RemoteAPI = {
 }
 
 -------------------------------------------------------------------------------
+---Open a sheet visible in the connected player's model list.
+---@param player_id string|integer Player name or index
+---@param model_id string
+---@return {ok:true}|{ok:false, error:string}
+local function open_model(player_id, model_id)
+    local player = game.get_player(player_id or "")
+    if player == nil or not player.valid then
+        return { ok = false, error = "No player " .. tostring(player_id) }
+    end
+    if not player.connected then
+        return { ok = false, error = player.name .. " is not in the game" }
+    end
+    if storage.models == nil or storage.models[model_id or ""] == nil then
+        return { ok = false, error = "No model " .. tostring(model_id) }
+    end
+    local previous = Player.native()
+    Player.set(player)
+    local ok, result = pcall(function()
+        if Model.getModels()[model_id] == nil then
+            return model_id .. " is not in " .. player.name .. "'s model list"
+        end
+        -- Remote calls can precede the first GUI event that binds the views.
+        Controller:getViews()
+        Controller:send("on_gui_open", { name = "OPEN", player_index = player.index, tick = game.tick, item1 = model_id }, "HMProductionPanel")
+        if not Controller:isOpened() then
+            return "The main panel did not open"
+        end
+    end)
+    Player.set(previous)
+    if not ok then
+        return { ok = false, error = "Helmod error: " .. tostring(result) }
+    end
+    if result ~= nil then
+        return { ok = false, error = result }
+    end
+    return { ok = true }
+end
+
+-------------------------------------------------------------------------------
 ---Expose
 function RemoteAPI.expose()
     remote.add_interface("helmod_interface", {
@@ -38,7 +77,8 @@ function RemoteAPI.expose()
                 table.insert(recipe.ingredients, ingredient)
             end
             return recipe
-        end
+        end,
+        open_model = open_model
     })
 end
 

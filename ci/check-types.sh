@@ -28,7 +28,7 @@ cp src/model/recipe/{FixedRecipe,RecipeTypes}.lua "$panel/model/recipe/"
 cp src/model/{EntityType,Orbit,SiloRecipes}.lua "$panel/model/"
 cp src/model/launch/PartRecipe.lua "$panel/model/launch/"
 cp src/model/energy/{BoilerInlet,Generator}.lua "$panel/model/energy/"
-cp src/data/{SheetPlanner,SheetDependencies,Model,ModelBuilder,ModelCompute,FluidFlow,BoilerRouting,FusionSupply,GeneratorTargets}.lua "$panel/data/"
+cp src/data/{SheetPlanner,SheetDependencies,Model,ModelBuilder,ModelCompute,FluidFlow,BoilerRouting,FusionSupply,GeneratorTargets,RemoteAPI}.lua "$panel/data/"
 cat > "$panel/globals.lua" <<'EOF'
 Model = require "data.Model"
 ModelBuilder = require "data.ModelBuilder"

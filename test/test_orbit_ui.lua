@@ -16,6 +16,18 @@ local function click(element, player)
  game.tick_paused=false
 end
 
+local function checkRemoteOpen(player)
+ local sheet = Model.newModel()
+ local panel = Controller:getView("HMProductionPanel")
+ local before = panel:getParameterObjects()
+ sheet.owner = "other-player"
+ local denied = remote.call("helmod_interface", "open_model", player.index, sheet.id)
+ assert(denied.ok == false and denied.error and panel:getParameterObjects() == before, "private sheet opened")
+ sheet.share = 1
+ local result = remote.call("helmod_interface", "open_model", player.name, sheet.id)
+ assert(result.ok and Controller:isOpened() and panel:getParameterObjects() == sheet, result.error or "shared sheet not selected")
+end
+
 local function checkSiloPartPicker(player)
  local model = Model.newModel()
  local block, recipe = ModelBuilder.addRecipeIntoProductionBlock(model, model.block_root, "iron-plate", "orbit")
@@ -321,6 +333,7 @@ script.on_nth_tick(60, function(event)
   checkReactorSettings(player)
   checkBoilerInlet(player)
   checkSiloPartPicker(player)
+  checkRemoteOpen(player)
   log("ORBIT UI SMOKE PASSED")
   storage.orbit_ui_step=10
  end
